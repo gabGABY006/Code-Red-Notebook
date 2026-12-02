@@ -1,0 +1,4299 @@
+\documentclass[10pt,twocolumn,letterpaper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,provide=*]{babel} % provide=* evita el error "spanish.ldf not found" en TeX Live nuevo
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb} % Necesario para simbolos como \lesssim, \gtrsim, etc.
+\usepackage{titlesec}
+\usepackage{hyperref} % Debe ir casi al final de los usepackage
+% Configuracion de hyperref: enlaces clicables en el indice y referencias cruzadas
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=black,
+    urlcolor=blue,
+    linktoc=all,
+    bookmarksopen=true,
+    bookmarksnumbered=true
+}
+% Configuracion de pagina estilo ICPC Notebook (Margenes minimos para ahorrar espacio)
+\geometry{letterpaper, margin=0.5in, top=0.75in, bottom=0.5in}
+\setlength{\columnsep}{0.25in}
+\setlength{\columnseprule}{0.4pt}
+% Formato compacto para capitulos
+\titleformat{\chapter}[hang]{\normalfont\huge\bfseries}{\thechapter. }{0pt}{\huge}
+\titlespacing*{\chapter}{0pt}{-20pt}{10pt}
+% Paleta de colores para bloques de codigo
+\definecolor{codegreen}{rgb}{0,0.5,0}
+\definecolor{codegray}{rgb}{0.4,0.4,0.4}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{backcolor}{rgb}{0.98,0.98,0.95}
+% Configuracion de listings para codigo fuente en Java
+\lstset{
+    backgroundcolor=\color{backcolor},
+    commentstyle=\color{codegreen},
+    keywordstyle=\color{blue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\scriptsize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=5pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=4,
+    language=Java,
+    morekeywords={var,record},
+    literate={
+      {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+      {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+      {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1 {ö}{{\"o}}1
+      {¿}{{?`}}1 {¡}{{!`}}1 {≡}{{$\equiv$}}1 {—}{{--}}1
+    }
+}
+% Encabezado y pie de pagina del libro
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\bfseries Code Red Syndicate -- ICPC Reference Manual}
+\chead{}
+\rhead{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\begin{document}
+
+\tableofcontents
+\newpage
+
+% =========================================================================
+% PORTADA Y CONFIGURACIÓN INICIAL
+% =========================================================================
+\title{\vspace{-0.5in}\Huge \bfseries Code Red Syndicate Team Notebook \\ \Large Manual de Referencia Completo (Java)}
+\author{\large }
+\maketitle
+\thispagestyle{fancy}
+\setcounter{tocdepth}{2}
+
+\newpage
+\chapter{Plantillas Base y Optimización I/O}
+% =========================================================================
+\section{Configuración Inicial (Template Java)}
+Estructura inicial limpia para concursos. En la mayoría de jueces la clase pública debe llamarse \texttt{Main} y \textbf{no} debe tener \texttt{package}. Se usa \texttt{PrintWriter} para salida con buffer: \textbf{nunca olvidar} \texttt{out.flush()} / \texttt{out.close()} al final.
+\begin{lstlisting}
+import java.util.*;
+import java.io.*;
+
+public class Main {
+    static final long MOD = 1_000_000_007L;
+    static PrintWriter out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out)));
+    static FastReader in = new FastReader();
+
+    public static void main(String[] args) throws IOException {
+        // Tu codigo aqui
+        out.flush();
+    }
+    // Pegar aqui FastReader (siguiente seccion)
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Usa esta plantilla cuando empieces un problema de concurso: I/O rápido y un punto claro para la solución.
+\begin{lstlisting}
+public static void main(String[] args) throws IOException {
+    int n = in.nextInt();
+    // Resolver el problema...
+    out.println(n);
+    out.flush();
+}
+\end{lstlisting}
+
+\section{Lectura Eficiente (Fast I/O)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por operación de lectura amortizada. \\
+\texttt{Scanner} es \textbf{muy lento} (usa expresiones regulares): con $10^5$ o más datos puede dar TLE. \texttt{BufferedReader} + \texttt{StringTokenizer} es la opción estándar. \textbf{No mezclar con \texttt{System.out.println} dentro de ciclos}: usar siempre \texttt{PrintWriter}.
+\begin{lstlisting}
+static class FastReader {
+    BufferedReader br;
+    StringTokenizer st;
+    FastReader() { br = new BufferedReader(new InputStreamReader(System.in)); }
+    String next() {
+        while (st == null || !st.hasMoreTokens()) {
+            try {
+                String line = br.readLine();
+                if (line == null) return null; // EOF
+                st = new StringTokenizer(line);
+            } catch (IOException e) { return null; }
+        }
+        return st.nextToken();
+    }
+    int nextInt() { return Integer.parseInt(next()); }
+    long nextLong() { return Long.parseLong(next()); }
+    double nextDouble() { return Double.parseDouble(next()); }
+    String nextLine() { // linea completa (respeta espacios)
+        try {
+            if (st != null && st.hasMoreTokens()) {
+                StringBuilder sb = new StringBuilder(st.nextToken());
+                while (st.hasMoreTokens()) sb.append(' ').append(st.nextToken());
+                st = null;
+                return sb.toString();
+            }
+            return br.readLine();
+        } catch (IOException e) { return null; }
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Úsalo cuando el juez entrega cientos de miles o millones de datos.
+\begin{lstlisting}
+int n = in.nextInt();
+int[] a = new int[n];
+for (int i = 0; i < n; i++) a[i] = in.nextInt();
+out.println(a[0]);
+out.flush();
+\end{lstlisting}
+
+\subsubsection{Lector Ultra Rápido (DataInputStream)}
+Para entradas gigantes ($\gtrsim 10^6$ números) lee bytes directamente sin crear \texttt{String}s intermedios.
+\begin{lstlisting}
+static class FastIn {
+    private final DataInputStream din = new DataInputStream(System.in);
+    private final byte[] buf = new byte[1 << 16];
+    private int ptr = 0, len = 0;
+    private byte read() throws IOException {
+        if (ptr == len) { len = din.read(buf, 0, buf.length); ptr = 0; if (len <= 0) return -1; }
+        return buf[ptr++];
+    }
+    long nextLong() throws IOException {
+        long ret = 0; byte c = read();
+        while (c <= ' ') c = read();
+        boolean neg = (c == '-');
+        if (neg) c = read();
+        while (c >= '0' && c <= '9') { ret = ret * 10 + (c - '0'); c = read(); }
+        return neg ? -ret : ret;
+    }
+    int nextInt() throws IOException { return (int) nextLong(); }
+}
+\end{lstlisting}
+
+\subsubsection{Patrones de Entrada Comunes}
+\begin{lstlisting}
+static void lecturaEjemplos() throws IOException {
+    int n = in.nextInt(); double d = in.nextDouble(); char c = in.next().charAt(0);
+    int[] arr = new int[n];
+    for (int i = 0; i < n; i++) arr[i] = in.nextInt(); // Carga de arreglos
+    String nombre = in.nextLine(); // Linea completa con espacios
+    // Leer hasta Fin de Archivo (EOF): next() devuelve null
+    String tok;
+    while ((tok = in.next()) != null) { int x = Integer.parseInt(tok); }
+    // Leer lineas completas hasta EOF (con BufferedReader directo)
+    // String linea; while ((linea = br.readLine()) != null) { ... }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Lee datos de entrada de forma cómoda y rápida.
+\begin{lstlisting}
+int n = in.nextInt();
+long[] a = new long[n];
+for (int i = 0; i < n; i++) a[i] = in.nextLong();
+\end{lstlisting}
+
+\subsubsection{Trampas Típicas de Java en Concurso}
+\begin{itemize}
+    \item \texttt{Arrays.sort(int[])} usa \textit{Dual-Pivot Quicksort}: existen casos \textbf{anti-quicksort} que lo vuelven $\mathcal{O}(N^2)$. Barajar antes o usar \texttt{Integer[]} / \texttt{long[]} con shuffle (ver abajo).
+    \item Comparar \texttt{Integer} con \texttt{==} solo funciona entre $-128$ y $127$ (caché). Usar \texttt{.equals()} o desempaquetar a \texttt{int}.
+    \item \texttt{int} desborda en silencio: usar \texttt{long} para sumas/productos grandes (\texttt{1L * a * b}).
+    \item \texttt{HashMap} con muchas claves: inicializar con capacidad (\texttt{new HashMap<>(1 << 20)}).
+    \item Recursión profunda $\rightarrow$ \texttt{StackOverflowError}: correr el \texttt{main} en un \texttt{Thread} con pila grande.
+\end{itemize}
+\begin{lstlisting}
+// Ordenar int[] de forma segura (evita el peor caso de quicksort)
+static void safeSort(int[] a) {
+    Random rnd = new Random();
+    for (int i = a.length - 1; i > 0; i--) {
+        int j = rnd.nextInt(i + 1);
+        int t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    Arrays.sort(a);
+}
+// Pila grande para DFS recursivos profundos (2^28 bytes = 256 MB)
+public static void main(String[] args) {
+    new Thread(null, () -> {
+        try { solve(); } catch (Exception e) { e.printStackTrace(); }
+    }, "main", 1 << 28).start();
+}
+\end{lstlisting}
+
+% =========================================================================
+% CAPÍTULO: CASTEOS Y CONVERSIONES
+% =========================================================================
+\chapter{Casteos y Conversiones}
+Esta sección reúne conversiones frecuentes en programación competitiva.
+Cada ejemplo es autocontenido y muestra tanto la conversión como su uso
+práctico.
+
+\section{Binario a Decimal}
+\texttt{Integer.parseInt} (o \texttt{Long.parseLong}) acepta la base como segundo argumento.
+
+\begin{lstlisting}
+String bin = "101101";
+int decimal = Integer.parseInt(bin, 2);
+
+System.out.println(decimal);
+// Salida: 45
+\end{lstlisting}
+
+\section{Decimal a Binario}
+\texttt{Integer.toBinaryString} da la representación sin ceros a la izquierda. Para un ancho fijo se rellena con \texttt{String.format}.
+
+\begin{lstlisting}
+int n = 45;
+
+String binario = Integer.toBinaryString(n);          // "101101"
+String fijo8 = String.format("%8s", binario).replace(' ', '0');
+
+System.out.println(fijo8);
+// Salida: 00101101
+\end{lstlisting}
+
+\section{String a Entero}
+\texttt{Integer.parseInt} convierte un \texttt{String} en \texttt{int}. Para valores
+grandes podemos usar \texttt{Long.parseLong}.
+
+\begin{lstlisting}
+String s = "123456";
+
+int x = Integer.parseInt(s);
+
+System.out.println(x + 44);
+// Salida: 123500
+\end{lstlisting}
+
+\section{Entero a String}
+\texttt{String.valueOf} (o \texttt{Integer.toString}) convierte un número a texto.
+
+\begin{lstlisting}
+int x = 2026;
+
+String s = String.valueOf(x);
+
+System.out.println("ICPC " + s);
+// Salida: ICPC 2026
+\end{lstlisting}
+
+\section{String a Long}
+Útil cuando el número puede superar el rango de un \texttt{int}.
+
+\begin{lstlisting}
+String s = "1000000000000";
+
+long x = Long.parseLong(s);
+
+System.out.println(x);
+// Salida: 1000000000000
+\end{lstlisting}
+
+\section{String a BigInteger / BigDecimal}
+Java trae aritmética de precisión arbitraria nativa: muy útil cuando ni \texttt{long} alcanza.
+
+\begin{lstlisting}
+import java.math.BigInteger;
+BigInteger a = new BigInteger("123456789012345678901234567890");
+BigInteger b = BigInteger.valueOf(987654321L);
+BigInteger prod = a.multiply(b);
+BigInteger pot = a.modPow(BigInteger.TWO, BigInteger.valueOf(1_000_000_007L));
+boolean esPrimo = b.isProbablePrime(20);
+System.out.println(prod);
+System.out.println(a.toString(2)); // BigInteger a binario
+\end{lstlisting}
+
+\section{Char a Entero}
+Para obtener el valor numérico de un dígito usamos la resta con \texttt{'0'}.
+
+\begin{lstlisting}
+char c = '7';
+
+int x = c - '0';
+
+System.out.println(x + 5);
+// Salida: 12
+\end{lstlisting}
+
+\section{Entero a Char}
+Si tenemos un dígito entre 0 y 9 podemos convertirlo usando \texttt{'0'}. En Java es \textbf{obligatorio} el cast a \texttt{char}.
+
+\begin{lstlisting}
+int x = 7;
+
+char c = (char) ('0' + x);
+
+System.out.println(c);
+// Salida: 7
+\end{lstlisting}
+
+\section{Char a Mayúscula y Minúscula}
+La clase \texttt{Character} permite cambiar caracteres fácilmente.
+
+\begin{lstlisting}
+char a = 'g';
+char b = 'Q';
+
+System.out.println(Character.toUpperCase(a));
+System.out.println(Character.toLowerCase(b));
+
+// Salida:
+// G
+// q
+\end{lstlisting}
+
+\section{String a Mayúsculas}
+Útil para normalizar palabras antes de compararlas. Los \texttt{String} son \textbf{inmutables}: el método devuelve uno nuevo.
+
+\begin{lstlisting}
+String s = "IcPc";
+
+s = s.toUpperCase();
+
+System.out.println(s);
+// Salida: ICPC
+\end{lstlisting}
+
+\section{String a Minúsculas}
+La misma idea puede utilizarse para convertir todo el texto a minúsculas.
+
+\begin{lstlisting}
+String s = "AlGoRiTmOs";
+
+s = s.toLowerCase();
+
+System.out.println(s);
+// Salida: algoritmos
+\end{lstlisting}
+
+\section{Decimal a Hexadecimal}
+\texttt{Integer.toHexString} (o \texttt{Integer.toString(n, 16)}) convierte directamente.
+
+\begin{lstlisting}
+int n = 255;
+
+String hexadecimal = Integer.toHexString(n);
+
+System.out.println(hexadecimal);
+// Salida: ff
+\end{lstlisting}
+
+\section{Hexadecimal a Decimal}
+Indicamos base 16 al usar \texttt{Integer.parseInt}.
+
+\begin{lstlisting}
+String hex = "FF";
+
+int decimal = Integer.parseInt(hex, 16);
+
+System.out.println(decimal);
+// Salida: 255
+\end{lstlisting}
+
+\section{Decimal a Cualquier Base}
+Java lo trae listo para bases de 2 a 36 (\texttt{Integer.toString(n, base)} / \texttt{Long.toString}, en minúsculas). Versión manual:
+
+\begin{lstlisting}
+static String convertirBase(long n, int base) {
+    final String digitos = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    if (n == 0) return "0";
+    StringBuilder ans = new StringBuilder();
+    while (n > 0) {
+        ans.append(digitos.charAt((int) (n % base)));
+        n /= base;
+    }
+    return ans.reverse().toString();
+}
+
+System.out.println(convertirBase(45, 2));
+// Salida: 101101
+System.out.println(Integer.toString(45, 2)); // version nativa
+\end{lstlisting}
+
+\section{Cualquier Base a Decimal}
+Podemos interpretar cada dígito con la fórmula posicional (o usar \texttt{Long.parseLong(s, base)}).
+
+\begin{lstlisting}
+static int valor(char c) {
+    if ('0' <= c && c <= '9') return c - '0';
+    return Character.toUpperCase(c) - 'A' + 10;
+}
+
+static long aDecimal(String s, int base) {
+    long ans = 0;
+    for (char c : s.toCharArray())
+        ans = ans * base + valor(c);
+    return ans;
+}
+
+System.out.println(aDecimal("101101", 2));
+// Salida: 45
+\end{lstlisting}
+
+\section{String a \texttt{double}}
+Cuando necesitamos números con parte decimal podemos usar \texttt{Double.parseDouble}.
+
+\begin{lstlisting}
+String s = "3.14159";
+
+double x = Double.parseDouble(s);
+
+System.out.printf("%.2f%n", x);
+// Salida: 3.14
+\end{lstlisting}
+\textbf{Cuidado:} \texttt{printf}/\texttt{String.format} usan el \textit{Locale} del sistema (puede imprimir \texttt{3,14}). Para forzar punto: \texttt{String.format(Locale.US, "\%.2f", x)}.
+
+\section{Entero a String con Formato}
+Cuando necesitamos controlar el formato, \texttt{String.format} es útil.
+
+\begin{lstlisting}
+int hora = 7;
+int minuto = 5;
+
+String s = String.format("%02d:%02d", hora, minuto);
+
+System.out.println(s);
+// Salida: 07:05
+\end{lstlisting}
+
+\section{ASCII: Char a Código}
+Cada carácter tiene un valor numérico ASCII.
+
+\begin{lstlisting}
+char c = 'A';
+
+System.out.println((int) c);
+// Salida: 65
+\end{lstlisting}
+
+\section{Código ASCII a Char}
+También podemos hacer la conversión inversa.
+
+\begin{lstlisting}
+int x = 65;
+
+System.out.println((char) x);
+// Salida: A
+\end{lstlisting}
+
+\section{String Numérico a Arreglo de Dígitos}
+Muy útil para problemas donde necesitamos procesar cada dígito.
+
+\begin{lstlisting}
+String s = "314159";
+
+int[] digitos = new int[s.length()];
+for (int i = 0; i < s.length(); i++)
+    digitos[i] = s.charAt(i) - '0';
+
+for (int x : digitos)
+    System.out.print(x + " ");
+
+// Salida:
+// 3 1 4 1 5 9
+\end{lstlisting}
+
+\section{Arreglo de Dígitos a String}
+La operación inversa permite reconstruir el número como texto. Usar \texttt{StringBuilder}: concatenar \texttt{String} con \texttt{+} en un ciclo es $\mathcal{O}(N^2)$.
+
+\begin{lstlisting}
+int[] digitos = {3, 1, 4, 1, 5, 9};
+
+StringBuilder sb = new StringBuilder();
+for (int x : digitos)
+    sb.append((char) ('0' + x));
+
+System.out.println(sb.toString());
+// Salida: 314159
+\end{lstlisting}
+
+\section{Arreglos, Listas y Colecciones}
+Conversiones muy comunes entre tipos primitivos y colecciones genéricas.
+
+\begin{lstlisting}
+int[] arr = {5, 3, 8};
+// int[] -> List<Integer>
+List<Integer> lista = new ArrayList<>();
+for (int x : arr) lista.add(x);
+// List<Integer> -> int[]
+int[] de_vuelta = lista.stream().mapToInt(Integer::intValue).toArray();
+// String -> char[] y de regreso
+char[] cs = "hola".toCharArray();
+Arrays.sort(cs);
+String ordenada = new String(cs); // "ahlo"
+// Imprimir un arreglo rapido (depuracion)
+System.out.println(Arrays.toString(arr)); // [5, 3, 8]
+// Unir con separador
+String unido = String.join(" ", List.of("a", "b", "c")); // "a b c"
+\end{lstlisting}
+
+\chapter{Estructuras de Datos y Búsqueda}
+% =========================================================================
+\section{Búsqueda Binaria (Algoritmo Floor)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+Busca un valor en un rango ordenado. Si el elemento no existe, retorna de forma exacta el índice del mayor elemento inferior más cercano al buscado (\textit{floor}). Retorna $-1$ si todos son mayores.
+\begin{lstlisting}
+static int binarySearchFloor(int[] arr, int target) {
+    int low = 0, high = arr.length - 1;
+    int ans = -1;
+    while (low <= high) {
+        int mid = low + (high - low) / 2;
+        if (arr[mid] == target) return mid;
+        else if (arr[mid] < target) { ans = mid; low = mid + 1; }
+        else high = mid - 1;
+    }
+    return ans;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el precio más alto que no supera un presupuesto.
+\begin{lstlisting}
+int[] precios = {10, 20, 35, 50, 80};
+int presupuesto = 42;
+int pos = binarySearchFloor(precios, presupuesto);
+// pos = 2, porque precios[2] = 35
+System.out.println(precios[pos]);
+\end{lstlisting}
+
+\section{Fenwick Tree (Binary Indexed Tree)}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Inicialización:} $\mathcal{O}(N)$
+    \item \textbf{Actualización puntual (Update):} $\mathcal{O}(\log N)$
+    \item \textbf{Consulta por rango (Query):} $\mathcal{O}(\log N)$
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Estructura eficiente para consultas de sumas acumuladas dinámicas y actualizaciones puntuales en un arreglo de tamaño $N$ (1-indexado).
+\begin{lstlisting}
+static class BIT {
+    int n; long[] tree;
+    BIT(int n) { this.n = n; tree = new long[n + 1]; }
+    void update(int i, long delta) {
+        for (; i <= n; i += i & -i) tree[i] += delta;
+    }
+    long query(int i) {
+        long sum = 0;
+        for (; i > 0; i -= i & -i) sum += tree[i];
+        return sum;
+    }
+    long query(int l, int r) { return query(r) - query(l - 1); }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: guardar ventas diarias, actualizar un día y consultar la suma de un intervalo.
+\begin{lstlisting}
+BIT bit = new BIT(5);
+for (int i = 1; i <= 5; i++) bit.update(i, i * 10);
+
+bit.update(3, 25);                  // sumar 25 al dia 3
+System.out.println(bit.query(2, 4)); // suma de los dias 2..4 = 115
+\end{lstlisting}
+
+\section{Segment Tree (Consultas por Rangos)}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Construcción:} $\mathcal{O}(N)$
+    \item \textbf{Actualización puntual (Update):} $\mathcal{O}(\log N)$
+    \item \textbf{Consulta por rango (Query):} $\mathcal{O}(\log N)$
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ (usa $2S$ nodos, donde $S$ es la siguiente potencia de 2). \\
+Estructura iterativa para consultas asociativas en intervalos dinámicos. Reduce memoria frente a la versión recursiva de $4N$ y evita llamadas recursivas. La consulta usa el intervalo semiabierto $[l,r)$.
+\begin{lstlisting}
+// Version iterativa: usa 2*size nodos y elimina el costo de recursion.
+static class SegTree {
+    int n, size;
+    long[] tree;
+
+    SegTree(int n) {
+        this.n = n;
+        size = 1;
+        while (size < n) size <<= 1;
+        tree = new long[2 * size];
+    }
+
+    void update(int idx, long val) {
+        int p = size + idx;
+        tree[p] = val;
+        for (p >>= 1; p > 0; p >>= 1)
+            tree[p] = tree[p << 1] + tree[p << 1 | 1];
+    }
+
+    long query(int l, int r) { // [l, r), 0-indexado
+        long ans = 0;
+        for (l += size, r += size; l < r; l >>= 1, r >>= 1) {
+            if ((l & 1) == 1) ans += tree[l++];
+            if ((r & 1) == 1) ans += tree[--r];
+        }
+        return ans;
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: cambiar el valor de un elemento y preguntar la suma de cualquier intervalo.
+\begin{lstlisting}
+SegTree st = new SegTree(5);
+st.update(0, 10);
+st.update(1, 20);
+st.update(2, 30);
+System.out.println(st.query(0, 3)); // 10 + 20 + 30 = 60
+\end{lstlisting}
+
+\section{Segment Tree con Lazy Propagation}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Construcción:} $\mathcal{O}(N)$
+    \item \textbf{Actualización por Rangos (Range Update):} $\mathcal{O}(\log N)$
+    \item \textbf{Consulta por rango (Range Query):} $\mathcal{O}(\log N)$
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ (Arreglos de tamaño $4N$). \\
+Permite modificaciones masivas con \textit{lazy propagation}. La función \texttt{apply} actualiza directamente un nodo y su etiqueta, reduciendo operaciones repetidas de suma y propagación.
+\begin{lstlisting}
+static class SegTreeLazy {
+    int n; long[] tree, lazy;
+    SegTreeLazy(int n) { this.n = n; tree = new long[4 * n]; lazy = new long[4 * n]; }
+
+    void apply(int node, int start, int end, long val) {
+        tree[node] += (end - start + 1L) * val;
+        lazy[node] += val;
+    }
+
+    void push(int node, int start, int end) {
+        if (lazy[node] == 0 || start == end) return;
+        int mid = (start + end) >> 1;
+        apply(node << 1, start, mid, lazy[node]);
+        apply(node << 1 | 1, mid + 1, end, lazy[node]);
+        lazy[node] = 0;
+    }
+
+    void updateRange(int node, int start, int end, int l, int r, long val) {
+        if (r < start || end < l) return;
+        if (l <= start && end <= r) { apply(node, start, end, val); return; }
+        push(node, start, end);
+        int mid = (start + end) >> 1;
+        updateRange(node << 1, start, mid, l, r, val);
+        updateRange(node << 1 | 1, mid + 1, end, l, r, val);
+        tree[node] = tree[node << 1] + tree[node << 1 | 1];
+    }
+
+    long queryRange(int node, int start, int end, int l, int r) {
+        if (r < start || end < l) return 0;
+        if (l <= start && end <= r) return tree[node];
+        push(node, start, end);
+        int mid = (start + end) >> 1;
+        return queryRange(node << 1, start, mid, l, r) +
+               queryRange(node << 1 | 1, mid + 1, end, l, r);
+    }
+    // Atajos para no pasar (1, 0, n-1) cada vez
+    void update(int l, int r, long val) { updateRange(1, 0, n - 1, l, r, val); }
+    long query(int l, int r) { return queryRange(1, 0, n - 1, l, r); }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: aumentar todos los salarios de un rango de empleados sin actualizarlos uno por uno.
+\begin{lstlisting}
+SegTreeLazy st = new SegTreeLazy(5);
+
+// Sumar 100 a los empleados 1..3
+st.update(1, 3, 100);
+
+System.out.println(st.query(1, 3)); // 300
+\end{lstlisting}
+
+\section{Merge Sort Tree}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Construcción:} $\mathcal{O}(N \log N)$
+    \item \textbf{Consulta (Query):} $\mathcal{O}(\log^2 N)$ (utilizando búsqueda binaria interna)
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N \log N)$ (cada elemento del arreglo pertenece a $\log N$ arreglos intermedios). \\
+Estructura donde cada nodo del Segment Tree almacena un arreglo ordenado con todos los elementos de su subrango. Útil para consultas del tipo "cuántos números menores a $K$ existen en el rango $[L, R]$".
+\begin{lstlisting}
+static class MergeSortTree {
+    int n; int[][] tree;
+    MergeSortTree(int[] arr) {
+        n = arr.length; tree = new int[4 * n][];
+        build(arr, 1, 0, n - 1);
+    }
+    void build(int[] arr, int node, int start, int end) {
+        if (start == end) { tree[node] = new int[]{arr[start]}; return; }
+        int mid = (start + end) / 2;
+        build(arr, 2 * node, start, mid);
+        build(arr, 2 * node + 1, mid + 1, end);
+        int[] a = tree[2 * node], b = tree[2 * node + 1];
+        int[] c = new int[a.length + b.length]; // tamano exacto, sin realocaciones
+        int i = 0, j = 0, k = 0;
+        while (i < a.length && j < b.length) c[k++] = (a[i] <= b[j]) ? a[i++] : b[j++];
+        while (i < a.length) c[k++] = a[i++];
+        while (j < b.length) c[k++] = b[j++];
+        tree[node] = c;
+    }
+    // Cantidad de elementos estrictamente menores que k en [l, r]
+    int query(int node, int start, int end, int l, int r, int k) {
+        if (r < start || end < l) return 0;
+        if (l <= start && end <= r) return lowerBound(tree[node], k);
+        int mid = (start + end) / 2;
+        return query(2 * node, start, mid, l, r, k) +
+               query(2 * node + 1, mid + 1, end, l, r, k);
+    }
+    int query(int l, int r, int k) { return query(1, 0, n - 1, l, r, k); }
+    // lowerBound: ver capitulo "Lower Bound y Upper Bound"
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar cuántos valores menores que K aparecen dentro de un intervalo.
+\begin{lstlisting}
+int[] a = {8, 2, 7, 3, 5};
+MergeSortTree mst = new MergeSortTree(a);
+
+// Cuantos valores menores que 6 hay entre indices 1 y 4?
+System.out.println(mst.query(1, 4, 6)); // 3  (2, 3, 5)
+\end{lstlisting}
+
+\section{Sparse Table (RMQ Estático)}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Construcción:} $\mathcal{O}(N \log N)$
+    \item \textbf{Consulta (Query):} $\mathcal{O}(1)$
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N \log N)$, sin arreglo auxiliar de logs. \\
+Ideal para consultas de rango sobre funciones \textit{idempotentes} (min, max, gcd, AND, OR) cuando el arreglo \textbf{no cambia}. Permite responder en O(1) usando dos ventanas de potencia de dos que se solapan.
+\begin{lstlisting}
+static class SparseTable {
+    int[][] table;
+    int n;
+    SparseTable(int[] arr) {
+        n = arr.length;
+        int K = (n == 0) ? 0 : 32 - Integer.numberOfLeadingZeros(n);
+        table = new int[K][];
+        if (n == 0) return;
+        table[0] = arr.clone();
+        for (int j = 1; j < K; j++) {
+            int len = 1 << j;
+            table[j] = new int[n - len + 1];
+            for (int i = 0; i + len <= n; i++)
+                table[j][i] = Math.min(table[j-1][i], table[j-1][i + (len >> 1)]);
+        }
+    }
+    // Minimo en el rango [l, r] (0-indexado, inclusivo).
+    // numberOfLeadingZeros evita almacenar un arreglo de logs.
+    int query(int l, int r) {
+        int len = r - l + 1;
+        int j = 31 - Integer.numberOfLeadingZeros(len);
+        return Math.min(table[j][l], table[j][r - (1 << j) + 1]);
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: consultar rápidamente la temperatura mínima entre dos días cuando el arreglo no cambia.
+\begin{lstlisting}
+int[] temperatura = {30, 25, 28, 20, 35};
+SparseTable st = new SparseTable(temperatura);
+
+System.out.println(st.query(1, 4)); // minimo entre dias 1 y 4 = 20
+\end{lstlisting}
+
+\section{DSU Clásico (Union-Find)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\alpha(N))$ amortizado por operación (prácticamente constante). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Mantiene conjuntos disjuntos con compresión de caminos y unión por tamaño. Es el que usa Kruskal.
+\begin{lstlisting}
+static class DSU {
+    int[] parent, sz;
+    DSU(int n) {
+        parent = new int[n]; sz = new int[n];
+        for (int i = 0; i < n; i++) { parent[i] = i; sz[i] = 1; }
+    }
+    int find(int x) { // iterativo con compresion de caminos (sin riesgo de stack overflow)
+        int r = x;
+        while (parent[r] != r) r = parent[r];
+        while (parent[x] != r) { int nx = parent[x]; parent[x] = r; x = nx; }
+        return r;
+    }
+    boolean unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;
+        if (sz[a] < sz[b]) { int t = a; a = b; b = t; }
+        parent[b] = a; sz[a] += sz[b];
+        return true;
+    }
+    boolean same(int a, int b) { return find(a) == find(b); }
+    int size(int x) { return sz[find(x)]; }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+DSU dsu = new DSU(5);
+dsu.unite(0, 1); dsu.unite(3, 4);
+System.out.println(dsu.same(0, 1) + " " + dsu.size(3)); // true 2
+\end{lstlisting}
+
+\section{DSU con Unión por Tamaño (Rollback-Ready)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ por operación (sin compresión de caminos, para permitir deshacer). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Variante de DSU que evita la compresión de caminos para poder deshacer uniones (\textit{rollback}), útil en algoritmos offline como Kruskal reconstruible o consultas persistentes de conectividad.
+\begin{lstlisting}
+static class DSURollback {
+    int[] parent, sz;
+    ArrayDeque<int[]> history = new ArrayDeque<>(); // {nodo modificado, parent previo}
+    DSURollback(int n) {
+        parent = new int[n]; sz = new int[n];
+        for (int i = 0; i < n; i++) { parent[i] = i; sz[i] = 1; }
+    }
+    int find(int i) { while (parent[i] != i) i = parent[i]; return i; }
+    boolean unite(int i, int j) {
+        int ri = find(i), rj = find(j);
+        if (ri == rj) { history.push(new int[]{-1, -1}); return false; }
+        if (sz[ri] < sz[rj]) { int t = ri; ri = rj; rj = t; }
+        history.push(new int[]{rj, parent[rj]});
+        parent[rj] = ri; sz[ri] += sz[rj];
+        return true;
+    }
+    void rollback() {
+        int[] h = history.pop();
+        int node = h[0];
+        if (node == -1) return;
+        sz[parent[node]] -= sz[node];
+        parent[node] = h[1];
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: unir ciudades y después deshacer una unión en un algoritmo offline.
+\begin{lstlisting}
+DSURollback dsu = new DSURollback(6);
+
+dsu.unite(1, 2);
+dsu.unite(2, 3);
+
+System.out.println(dsu.find(1) == dsu.find(3)); // true
+
+dsu.rollback(); // deshace la ultima union
+System.out.println(dsu.find(1) == dsu.find(3)); // false
+\end{lstlisting}
+
+\section{Trie (Árbol de Prefijos)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(L)$ por inserción/consulta, donde $L$ es la longitud de la cadena o el número de bits. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N \cdot L)$ \\
+Estructura para almacenar conjuntos de cadenas o números binarios y responder consultas de prefijos comunes. La variante mostrada trabaja sobre bits de enteros de 31 posiciones, útil para problemas de XOR máximo. Se usan arreglos planos en vez de objetos \texttt{Node} (mucho más rápido en Java).
+\begin{lstlisting}
+static class TrieXor {
+    static final int BITS = 30;
+    int[][] child; int cnt = 1;
+    TrieXor(int maxNumeros) {
+        child = new int[maxNumeros * (BITS + 1) + 1][2]; // 0 = no existe
+    }
+    void insert(int num) {
+        int cur = 0;
+        for (int i = BITS; i >= 0; i--) {
+            int b = (num >> i) & 1;
+            if (child[cur][b] == 0) child[cur][b] = cnt++;
+            cur = child[cur][b];
+        }
+    }
+    // Maximo XOR posible entre 'num' y algun valor insertado (requiere >= 1 insercion)
+    int maxXor(int num) {
+        int cur = 0, res = 0;
+        for (int i = BITS; i >= 0; i--) {
+            int b = (num >> i) & 1, want = 1 - b;
+            if (child[cur][want] != 0) { res |= (1 << i); cur = child[cur][want]; }
+            else cur = child[cur][b];
+        }
+        return res;
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: guardar números y preguntar cuál produce el XOR máximo con un número dado.
+\begin{lstlisting}
+TrieXor trie = new TrieXor(3);
+
+trie.insert(5);
+trie.insert(10);
+trie.insert(25);
+
+System.out.println(trie.maxXor(7)); // 7 ^ 25 = 30
+\end{lstlisting}
+
+\subsubsection{Trie de Cadenas (Conteo de Prefijos)}
+\begin{lstlisting}
+static class Trie {
+    int[][] next; int[] pasan, terminan; int cnt = 1;
+    Trie(int maxCaracteresTotales) {
+        next = new int[maxCaracteresTotales + 1][26];
+        pasan = new int[maxCaracteresTotales + 1];
+        terminan = new int[maxCaracteresTotales + 1];
+    }
+    void insert(String s) {
+        int cur = 0;
+        for (char ch : s.toCharArray()) {
+            int c = ch - 'a';
+            if (next[cur][c] == 0) next[cur][c] = cnt++;
+            cur = next[cur][c];
+            pasan[cur]++;
+        }
+        terminan[cur]++;
+    }
+    int contarPrefijo(String p) { // cuantas palabras empiezan con p
+        int cur = 0;
+        for (char ch : p.toCharArray()) {
+            cur = next[cur][ch - 'a'];
+            if (cur == 0) return 0;
+        }
+        return pasan[cur];
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+Trie t = new Trie(100);
+t.insert("casa"); t.insert("casco"); t.insert("perro");
+System.out.println(t.contarPrefijo("cas")); // 2
+\end{lstlisting}
+
+\section{Colecciones de Java: Equivalencias Rápidas}
+Tabla de referencia para no perder tiempo buscando la clase correcta.
+
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{2.6cm}|p{3.8cm}|}
+\hline
+\textbf{Necesito} & \textbf{Clase Java} \\
+\hline
+Arreglo dinámico & \texttt{ArrayList<T>} \\
+\hline
+Pila / Cola / Deque & \texttt{ArrayDeque<T>} (push/pop, offer/poll) \\
+\hline
+Cola de prioridad (min) & \texttt{PriorityQueue<T>} \\
+\hline
+Cola de prioridad (max) & \texttt{new PriorityQueue<>(Collections.reverseOrder())} \\
+\hline
+Conjunto ordenado & \texttt{TreeSet<T>} \\
+\hline
+Multiconjunto ordenado & \texttt{TreeMap<T,Integer>} (valor = frecuencia) \\
+\hline
+Mapa ordenado & \texttt{TreeMap<K,V>} \\
+\hline
+Hash set / Hash map & \texttt{HashSet<T>} / \texttt{HashMap<K,V>} \\
+\hline
+Par de enteros & \texttt{int[]\{a,b\}} o \texttt{long} codificado \\
+\hline
+Bitset & \texttt{java.util.BitSet} o \texttt{long[]} \\
+\hline
+\end{tabular}
+\end{center}
+\begin{lstlisting}
+// PriorityQueue de pares {dist, nodo} ordenada por dist
+PriorityQueue<long[]> pq = new PriorityQueue<>((x, y) -> Long.compare(x[0], y[0]));
+// Contar frecuencias
+HashMap<Integer, Integer> freq = new HashMap<>();
+for (int x : new int[]{1, 2, 2, 3}) freq.merge(x, 1, Integer::sum);
+// Ordenar int[][] por la primera columna y luego la segunda
+int[][] pares = {{3, 1}, {1, 2}, {3, 0}};
+Arrays.sort(pares, (p, q) -> p[0] != q[0] ? Integer.compare(p[0], q[0])
+                                          : Integer.compare(p[1], q[1]));
+// Par codificado en un long (evita objetos): clave = a * BIG + b
+long clave = 1L * 3 * 1_000_000_007L + 5;
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Lower Bound y Upper Bound}
+% =========================================================================
+\section{Conceptos y Uso Básico}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ sobre arreglos o \texttt{ArrayList}. \\
+\textbf{Requisito:} el rango debe estar \textbf{ordenado} respecto al criterio usado. \\
+\texttt{lowerBound(a, val)} devuelve el índice del \textbf{primer} elemento $\geq val$. \\
+\texttt{upperBound(a, val)} devuelve el índice del \textbf{primer} elemento $> val$. \\
+Ambos devuelven \texttt{a.length} si no existe tal elemento. La diferencia entre ambos resultados da la cantidad de ocurrencias exactas de \texttt{val}. \\
+\textbf{Ojo:} Java \textbf{no} trae \texttt{lower\_bound}. \texttt{Arrays.binarySearch} devuelve \textit{algún} índice si hay duplicados (no el primero) y \texttt{-(punto\_inserción) - 1} si no existe: por eso conviene tener estas funciones propias.
+\begin{lstlisting}
+// Primer indice i con a[i] >= x  (rango [0, n))
+static int lowerBound(int[] a, int x) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (a[mid] < x) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
+// Primer indice i con a[i] > x
+static int upperBound(int[] a, int x) {
+    int lo = 0, hi = a.length;
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (a[mid] <= x) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
+
+int[] v = {1, 3, 3, 3, 5, 7, 9};
+int lb = lowerBound(v, 3);     // 1 (primer 3)
+int ub = upperBound(v, 3);     // 4 (primer >3, valor 5)
+int cantidadDe3 = ub - lb;     // 3
+boolean existe = (lb < v.length && v[lb] == 3); // forma estandar de checar existencia
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo sencillo de aplicación del bloque de código.
+\begin{lstlisting}
+int[] v = {1, 3, 3, 3, 5, 7, 9};
+int x = 3;
+
+int lb = lowerBound(v, x);
+int ub = upperBound(v, x);
+
+System.out.println("Primer indice >= x: " + lb);       // 1
+System.out.println("Cantidad de x: " + (ub - lb));     // 3
+\end{lstlisting}
+
+\subsubsection{Versión Genérica para \texttt{List} con Comparador}
+\begin{lstlisting}
+static <T> int lowerBound(List<T> a, T x, Comparator<? super T> cmp) {
+    int lo = 0, hi = a.size();
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (cmp.compare(a.get(mid), x) < 0) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
+static <T> int upperBound(List<T> a, T x, Comparator<? super T> cmp) {
+    int lo = 0, hi = a.size();
+    while (lo < hi) {
+        int mid = (lo + hi) >>> 1;
+        if (cmp.compare(a.get(mid), x) <= 0) lo = mid + 1; else hi = mid;
+    }
+    return lo;
+}
+\end{lstlisting}
+
+\subsubsection{Patrones Adaptativos Rápidos}
+Snippets listos para pegar y adaptar según lo que se necesite consultar:
+\begin{lstlisting}
+// Contar cuantos elementos son <= x
+static int cntLe(int[] v, int x) { return upperBound(v, x); }
+// Contar cuantos elementos son < x
+static int cntLt(int[] v, int x) { return lowerBound(v, x); }
+// Contar cuantos elementos son >= x
+static int cntGe(int[] v, int x) { return v.length - lowerBound(v, x); }
+// Contar cuantos elementos son > x
+static int cntGt(int[] v, int x) { return v.length - upperBound(v, x); }
+// Contar cuantos elementos hay en el rango [lo, hi]
+static int cntRange(int[] v, int lo, int hi) {
+    return upperBound(v, hi) - lowerBound(v, lo);
+}
+// Mayor elemento <= x (floor). Retorna -1 si no existe
+static int floorVal(int[] v, int x) {
+    int i = upperBound(v, x);
+    return (i == 0) ? -1 : v[i - 1];
+}
+// Menor elemento >= x (ceil). Retorna -1 si no existe
+static int ceilVal(int[] v, int x) {
+    int i = lowerBound(v, x);
+    return (i == v.length) ? -1 : v[i];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{cntLe} sobre datos pequeños para ver qué resultado produce.
+\begin{lstlisting}
+int[] v = {1, 2, 2, 4, 7, 9};
+System.out.println(cntLe(v, 4));       // 4 elementos <= 4
+System.out.println(cntLt(v, 4));       // 3 elementos < 4
+System.out.println(cntRange(v, 2, 7)); // 4 elementos en [2,7]: 2,2,4,7
+\end{lstlisting}
+
+\section{Búsqueda con Comparador Personalizado}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ \\
+Cuando el contenedor guarda objetos, se busca por un campo específico usando la versión genérica con un \texttt{Comparator}. \textbf{Importante:} el comparador debe seguir el mismo orden usado al ordenar la lista.
+\begin{lstlisting}
+record Persona(int edad, String nombre) {}  // Java 16+ (si no, usar una clase normal)
+
+List<Persona> gente = List.of(new Persona(18, "Ana"), new Persona(20, "Luis"),
+                              new Persona(20, "Eva"), new Persona(25, "Tom"));
+// gente esta ordenado por 'edad'
+Comparator<Persona> porEdad = Comparator.comparingInt(Persona::edad);
+Persona clave = new Persona(20, "");
+int it  = lowerBound(gente, clave, porEdad); // primera con edad >= 20 -> 1
+int it2 = upperBound(gente, clave, porEdad); // primera con edad > 20  -> 3
+// Con int[][] ordenado por la columna 0 se busca igual sobre la columna
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Busca un elemento dentro de una estructura ordenada usando el campo que nos interesa.
+\begin{lstlisting}
+int idx = lowerBound(gente, new Persona(20, ""), porEdad);
+System.out.println(gente.get(idx).nombre()); // Luis
+\end{lstlisting}
+
+\section{Búsquedas en \texttt{TreeSet} y \texttt{TreeMap}}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ por operación (árbol rojo-negro). \\
+\texttt{TreeSet}/\texttt{TreeMap} ya están ordenados internamente y traen los equivalentes de lower/upper bound. Devuelven \texttt{null} si no existe el elemento (\textbf{cuidado} al desempaquetar a \texttt{int}: \texttt{NullPointerException}).
+
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{2.3cm}|p{4.1cm}|}
+\hline
+\textbf{Método} & \textbf{Devuelve} \\
+\hline
+\texttt{ceiling(x)} & menor elemento $\geq x$ (lower\_bound) \\
+\hline
+\texttt{higher(x)} & menor elemento $> x$ (upper\_bound) \\
+\hline
+\texttt{floor(x)} & mayor elemento $\leq x$ \\
+\hline
+\texttt{lower(x)} & mayor elemento $< x$ (predecesor) \\
+\hline
+\texttt{first()} / \texttt{last()} & mínimo / máximo \\
+\hline
+\texttt{pollFirst()} / \texttt{pollLast()} & extrae mínimo / máximo \\
+\hline
+\texttt{headSet(x)} / \texttt{tailSet(x)} & vistas $< x$ / $\geq x$ \\
+\hline
+\end{tabular}
+\end{center}
+En \texttt{TreeMap} los métodos equivalentes son \texttt{ceilingKey}, \texttt{higherKey}, \texttt{floorKey}, \texttt{lowerKey}, \texttt{firstKey}, \texttt{lastKey}.
+\begin{lstlisting}
+// Multiset con TreeMap<valor, frecuencia>
+static void add(TreeMap<Integer, Integer> ms, int x) { ms.merge(x, 1, Integer::sum); }
+// Eliminar SOLO una ocurrencia de x
+static void removeOne(TreeMap<Integer, Integer> ms, int x) {
+    Integer c = ms.get(x);
+    if (c == null) return;
+    if (c == 1) ms.remove(x); else ms.put(x, c - 1);
+}
+// Predecesor y sucesor de x (aunque x no este en el conjunto)
+static int predecesor(TreeMap<Integer, Integer> ms, int x) {
+    Integer k = ms.lowerKey(x);
+    return (k == null) ? Integer.MIN_VALUE : k;
+}
+static int sucesor(TreeMap<Integer, Integer> ms, int x) {
+    Integer k = ms.higherKey(x);
+    return (k == null) ? Integer.MAX_VALUE : k;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Consulta directamente el siguiente o anterior elemento en un conjunto ordenado.
+\begin{lstlisting}
+TreeSet<Integer> s = new TreeSet<>(List.of(1, 3, 5, 7));
+System.out.println(s.ceiling(4)); // 5
+System.out.println(s.lower(4));   // 3
+
+TreeMap<Integer, Integer> ms = new TreeMap<>();
+for (int x : new int[]{1, 3, 3, 5, 7}) add(ms, x);
+removeOne(ms, 3);
+System.out.println(ms); // {1=1, 3=1, 5=1, 7=1}
+\end{lstlisting}
+
+\section{Búsqueda Binaria Genérica sobre Predicado (Adaptativa)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N \cdot f)$, donde $f$ es el costo de evaluar el predicado (\textit{check}). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+Esta plantilla es la más \textbf{reutilizable} en competencia: sirve para cualquier situación monótona (no solo arreglos ordenados), como \textit{binary search on answer}. Solo se debe definir la función \texttt{check(x)} que sea \texttt{true} para todo $x \geq$ respuesta y \texttt{false} antes de ella (patrón \texttt{FFFF...TTTT}).
+\begin{lstlisting}
+import java.util.function.LongPredicate;
+import java.util.function.DoublePredicate;
+
+// Encuentra el menor x en [lo, hi] tal que check(x) == true
+// (asume que check es monotona: false,...,false,true,...,true)
+static long binarySearchFirstTrue(long lo, long hi, LongPredicate check) {
+    long ans = hi + 1; // valor centinela si nunca se cumple
+    while (lo <= hi) {
+        long mid = lo + (hi - lo) / 2;
+        if (check.test(mid)) { ans = mid; hi = mid - 1; }
+        else lo = mid + 1;
+    }
+    return ans;
+}
+// Variante para punto flotante (numero fijo de iteraciones en vez de lo<=hi)
+static double binarySearchReal(double lo, double hi, DoublePredicate check, int iters) {
+    for (int i = 0; i < iters; i++) {
+        double mid = (lo + hi) / 2;
+        if (check.test(mid)) hi = mid; else lo = mid;
+    }
+    return lo;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la capacidad mínima de un camión que permite transportar todos los paquetes.
+\begin{lstlisting}
+LongPredicate check = capacidad -> {
+    // Simular el reparto y devolver true si alcanza.
+    return capacidad >= 100;
+};
+
+long respuesta = binarySearchFirstTrue(1, 1000, check); // 100
+double raiz2 = binarySearchReal(0, 2, x -> x * x >= 2, 100); // 1.41421...
+\end{lstlisting}
+
+\section{Implementación Manual sobre Función (Referencia Interna)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ \\
+Útil para adaptar la búsqueda a estructuras sin arreglo explícito (matrices implícitas, respuestas indexadas por función). La idea es la misma que \texttt{lowerBound}: rango semiabierto $[lo, hi)$.
+\begin{lstlisting}
+import java.util.function.IntUnaryOperator;
+// Primer indice i en [0, n) con f(i) >= target, asumiendo f no decreciente
+static int lowerBoundFn(int n, IntUnaryOperator f, int target) {
+    int lo = 0, hi = n; // hi = n (no n-1): rango [lo, hi)
+    while (lo < hi) {
+        int mid = lo + (hi - lo) / 2;
+        if (f.applyAsInt(mid) < target) lo = mid + 1;
+        else hi = mid;
+    }
+    return lo; // si lo == n, no existe tal indice
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Permite reutilizar la búsqueda binaria sin tener un arreglo en memoria.
+\begin{lstlisting}
+// Menor i tal que i*i >= 50
+int pos = lowerBoundFn(100, i -> i * i, 50);
+System.out.println(pos); // 8
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Algoritmos de Grafos}
+% =========================================================================
+
+% -------------------------------------------------------------------------
+\section{Tabla de Decisión Rápida}
+% -------------------------------------------------------------------------
+Antes de programar, ubica el problema en esta tabla. Ahorra minutos valiosos en el momento del concurso.
+
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{3.1cm}|p{3.3cm}|}
+\hline
+\textbf{Pista en el enunciado} & \textbf{Algoritmo} \\
+\hline
+Menor cantidad de pasos/aristas, sin pesos & BFS \\
+\hline
+Pesos solo 0 o 1 & BFS 0/1 (deque) \\
+\hline
+Varios orígenes simultáneos & BFS multi-fuente \\
+\hline
+Camino mínimo con pesos $\geq 0$ & Dijkstra \\
+\hline
+Camino mínimo con pesos negativos & Bellman-Ford \\
+\hline
+Todos los pares de distancias, $V \lesssim 500$ & Floyd-Warshall \\
+\hline
+¿Se puede llegar de A a B? & DFS o BFS \\
+\hline
+Contar componentes conexas / islas en grid & DFS o BFS desde cada no visitado \\
+\hline
+¿Es bipartito? / 2 colores & BFS/DFS coloreando \\
+\hline
+Orden de tareas con dependencias & Topological Sort (Kahn o DFS) \\
+\hline
+Detectar ciclo & DFS (colores) o Kahn \\
+\hline
+Árbol de conexión de costo mínimo & Kruskal o Prim \\
+\hline
+Componentes fuertemente conexas (dirigido) & Tarjan / Kosaraju \\
+\hline
+Nodo/arista crítica que desconecta el grafo & Puentes y Puntos de Articulación \\
+\hline
+Ancestro común de dos nodos en árbol & LCA (Binary Lifting) \\
+\hline
+Satisfacibilidad de restricciones OR con 2 opciones & 2-SAT \\
+\hline
+Flujo máximo / corte mínimo & Edmonds-Karp \\
+\hline
+Grid/matriz con movimientos (arriba/abajo/izq/der) & Grafo implícito: BFS/DFS sobre celdas \\
+\hline
+\end{tabular}
+\end{center}
+
+% -------------------------------------------------------------------------
+\section{Plantilla Universal de Grafo}
+% -------------------------------------------------------------------------
+Copiar y pegar según lo que se necesite. Usar SIEMPRE la misma variable \texttt{adj} en toda la solución para no confundirse a mitad de la competencia. En Java, un arreglo de \texttt{ArrayList} es más rápido que \texttt{List<List<>>}.
+\begin{lstlisting}
+static int n, m; // nodos y aristas
+static ArrayList<Integer>[] adj;   // grafo NO ponderado
+static ArrayList<int[]>[] adjW;    // grafo ponderado: {vecino, peso}
+
+@SuppressWarnings("unchecked")
+static void leerGrafoNoDirigido(boolean ponderado) {
+    n = in.nextInt(); m = in.nextInt();
+    adj = new ArrayList[n + 1];
+    adjW = new ArrayList[n + 1];
+    for (int i = 0; i <= n; i++) { adj[i] = new ArrayList<>(); adjW[i] = new ArrayList<>(); }
+    for (int i = 0; i < m; i++) {
+        int u = in.nextInt(), v = in.nextInt();
+        if (ponderado) {
+            int w = in.nextInt();
+            adjW[u].add(new int[]{v, w});
+            adjW[v].add(new int[]{u, w});
+        } else {
+            adj[u].add(v);
+            adj[v].add(u); // quitar esta linea si es dirigido
+        }
+    }
+}
+// IMPORTANTE (multi-test): siempre volver a crear adj y adjW entre casos de prueba.
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{leerGrafoNoDirigido} sobre datos pequeños para ver qué resultado produce.
+\begin{lstlisting}
+// Entrada de prueba:
+// 4 3
+// 1 2
+// 2 3
+// 2 4
+leerGrafoNoDirigido(false);
+
+for (int u = 1; u <= n; ++u) {
+    out.print(u + ": ");
+    for (int v : adj[u]) out.print(v + " ");
+    out.println();
+}
+// 1: 2 | 2: 1 3 4 | 3: 2 | 4: 2
+\end{lstlisting}
+
+\subsubsection{Lista de Adyacencia Estática (CSR, máximo rendimiento)}
+Para grafos con $10^6$ aristas, \texttt{ArrayList<Integer>} genera millones de objetos. Esta representación usa solo arreglos de \texttt{int}.
+\begin{lstlisting}
+static int[] head, nxt, to, wt; static int ec = 0;
+static void initGrafo(int n, int maxAristas) {
+    head = new int[n + 1]; Arrays.fill(head, -1);
+    nxt = new int[maxAristas]; to = new int[maxAristas]; wt = new int[maxAristas];
+}
+static void addEdge(int u, int v, int w) {
+    to[ec] = v; wt[ec] = w; nxt[ec] = head[u]; head[u] = ec++;
+}
+// Recorrer vecinos de u:
+// for (int e = head[u]; e != -1; e = nxt[e]) { int v = to[e], w = wt[e]; ... }
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{BFS (Búsqueda en Anchura)}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$ tiempo, $\mathcal{O}(V)$ espacio. \\
+Garantiza la distancia mínima en aristas cuando todos los pesos son 1 (o no hay pesos).
+\begin{lstlisting}
+static int[] dist_, parent_;
+static void bfs(int start, int n, ArrayList<Integer>[] adj) {
+    dist_ = new int[n + 1]; parent_ = new int[n + 1];
+    Arrays.fill(dist_, -1); Arrays.fill(parent_, -1);
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    dist_[start] = 0;
+    q.add(start);
+    while (!q.isEmpty()) {
+        int u = q.poll();
+        for (int v : adj[u]) {
+            if (dist_[v] == -1) {
+                dist_[v] = dist_[u] + 1;
+                parent_[v] = u;
+                q.add(v);
+            }
+        }
+    }
+}
+// Reconstruir camino start -> target (vacio si no hay camino)
+static List<Integer> reconstruirCamino(int target) {
+    List<Integer> camino = new ArrayList<>();
+    if (dist_[target] == -1) return camino;
+    for (int v = target; v != -1; v = parent_[v]) camino.add(v);
+    Collections.reverse(camino);
+    return camino;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: construimos un grafo pequeño a partir de pares \{nodo, vecino\}, ejecutamos BFS desde el nodo 0 y reconstruimos el recorrido hasta el nodo 5.
+\begin{lstlisting}
+int[][] aristas = {{0,1}, {0,2}, {1,3}, {2,4}, {3,5}, {4,5}};
+@SuppressWarnings("unchecked")
+ArrayList<Integer>[] g = new ArrayList[6];
+for (int i = 0; i < 6; i++) g[i] = new ArrayList<>();
+for (int[] e : aristas) {
+    g[e[0]].add(e[1]);
+    g[e[1]].add(e[0]); // no dirigido: agregar tambien la vuelta
+}
+
+bfs(0, 5, g);
+
+for (int v : reconstruirCamino(5)) System.out.print(v + " ");
+// Salida: 0 1 3 5
+\end{lstlisting}
+
+
+\subsection{BFS Multi-Fuente}
+Útil cuando hay varios orígenes que "expanden" simultáneamente (ej. varias fuentes de fuego, virus, etc.). Basta con meter todos los orígenes a la cola desde el inicio con distancia 0.
+\begin{lstlisting}
+static int[] bfsMultiFuente(int n, ArrayList<Integer>[] adj, int[] fuentes) {
+    int[] dist = new int[n + 1];
+    Arrays.fill(dist, -1);
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    for (int s : fuentes) { dist[s] = 0; q.add(s); }
+    while (!q.isEmpty()) {
+        int u = q.poll();
+        for (int v : adj[u])
+            if (dist[v] == -1) { dist[v] = dist[u] + 1; q.add(v); }
+    }
+    return dist;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: varias estaciones de bomberos atienden simultáneamente a las ciudades más cercanas.
+\begin{lstlisting}
+int[] estaciones = {1, 5, 8};
+int[] dist = bfsMultiFuente(n, adj, estaciones);
+
+System.out.println(dist[10]); // distancia a la estacion mas cercana
+\end{lstlisting}
+
+
+\subsection{BFS 0/1 (Deque)}
+\textbf{Complejidad:} $\mathcal{O}(V + E)$ \\
+Cuando las aristas solo tienen peso 0 o 1, es más rápido que Dijkstra y evita la cola de prioridad. Aristas de peso 0 se insertan al frente del deque, las de peso 1 al final.
+\begin{lstlisting}
+static int[] bfs01(int start, int n, ArrayList<int[]>[] adjW) {
+    int[] dist = new int[n + 1];
+    Arrays.fill(dist, Integer.MAX_VALUE);
+    ArrayDeque<Integer> dq = new ArrayDeque<>();
+    dist[start] = 0;
+    dq.addLast(start);
+    while (!dq.isEmpty()) {
+        int u = dq.pollFirst();
+        for (int[] e : adjW[u]) { // e = {v, w}, w debe ser 0 o 1
+            int v = e[0], w = e[1];
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                if (w == 0) dq.addFirst(v);
+                else dq.addLast(v);
+            }
+        }
+    }
+    return dist;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: moverse por un mapa donde algunas transiciones cuestan 0 y otras cuestan 1.
+\begin{lstlisting}
+int[] dist = bfs01(1, n, adjW);
+System.out.println(dist[n]);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{DFS (Búsqueda en Profundidad)}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$ tiempo, $\mathcal{O}(V)$ espacio. \\
+\textbf{Cuidado:} en Java la pila por defecto es pequeña; con $n \gtrsim 10^4$ en grafos tipo "cadena" la versión recursiva lanza \texttt{StackOverflowError}. Usar la versión iterativa o el truco del \texttt{Thread} con pila grande (Capítulo 1).
+\begin{lstlisting}
+static boolean[] visitado;
+static void dfs(int u, ArrayList<Integer>[] adj) {
+    visitado[u] = true;
+    // procesar u aqui
+    for (int v : adj[u])
+        if (!visitado[v]) dfs(v, adj);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: recorrer una red y visitar todos los nodos alcanzables desde una ciudad.
+\begin{lstlisting}
+visitado = new boolean[n + 1];
+dfs(1, adj);
+
+if (visitado[destino]) System.out.println("Existe camino");
+\end{lstlisting}
+
+
+\subsection{DFS Iterativo (evita stack overflow)}
+\begin{lstlisting}
+static boolean[] dfsIterativo(int start, int n, ArrayList<Integer>[] adj) {
+    boolean[] vis = new boolean[n + 1];
+    ArrayDeque<Integer> st = new ArrayDeque<>();
+    st.push(start);
+    while (!st.isEmpty()) {
+        int u = st.pop();
+        if (vis[u]) continue;
+        vis[u] = true;
+        // procesar u aqui
+        for (int v : adj[u])
+            if (!vis[v]) st.push(v);
+    }
+    return vis;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Úsalo cuando el grafo puede tener cientos de miles de nodos y una DFS recursiva podría agotar la pila.
+\begin{lstlisting}
+boolean[] alcanzable = dfsIterativo(1, n, adj);
+// Todos los nodos alcanzables desde 1 quedaron marcados.
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Componentes Conexas y Grafos Bipartitos}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$
+\begin{lstlisting}
+// Cuenta componentes conexas y asigna a cada nodo su id de componente
+static int contarComponentes(int n, ArrayList<Integer>[] adj, int[] compId) {
+    Arrays.fill(compId, -1); // compId debe tener tamano n+1
+    int comp = 0;
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    for (int i = 1; i <= n; i++) {
+        if (compId[i] != -1) continue;
+        q.add(i); compId[i] = comp;
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            for (int v : adj[u])
+                if (compId[v] == -1) { compId[v] = comp; q.add(v); }
+        }
+        comp++;
+    }
+    return comp;
+}
+// Determina si el grafo es bipartito (coloreable con 2 colores)
+static boolean esBipartito(int n, ArrayList<Integer>[] adj) {
+    int[] color = new int[n + 1];
+    Arrays.fill(color, -1);
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    for (int i = 1; i <= n; i++) {
+        if (color[i] != -1) continue;
+        q.add(i); color[i] = 0;
+        while (!q.isEmpty()) {
+            int u = q.poll();
+            for (int v : adj[u]) {
+                if (color[v] == -1) { color[v] = 1 - color[u]; q.add(v); }
+                else if (color[v] == color[u]) return false;
+            }
+        }
+    }
+    return true;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar grupos desconectados y comprobar si se pueden dividir en dos equipos.
+\begin{lstlisting}
+int[] compId = new int[n + 1];
+int grupos = contarComponentes(n, adj, compId);
+
+boolean dosEquipos = esBipartito(n, adj);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Detección de Ciclos}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$
+
+\subsection{Grafo NO Dirigido}
+Se compara con el padre para no contar la misma arista dos veces (si hay aristas múltiples entre el mismo par, comparar por id de arista).
+\begin{lstlisting}
+static boolean cicloNoDirigido(int u, int padre, ArrayList<Integer>[] adj) {
+    visitado[u] = true;
+    for (int v : adj[u]) {
+        if (!visitado[v]) {
+            if (cicloNoDirigido(v, u, adj)) return true;
+        } else if (v != padre) {
+            return true;
+        }
+    }
+    return false;
+}
+static boolean tieneCicloNoDirigido(int n, ArrayList<Integer>[] adj) {
+    visitado = new boolean[n + 1];
+    for (int i = 1; i <= n; i++)
+        if (!visitado[i] && cicloNoDirigido(i, -1, adj)) return true;
+    return false;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: detectar si una red de carreteras contiene algún ciclo.
+\begin{lstlisting}
+boolean hayCiclo = tieneCicloNoDirigido(n, adj);
+System.out.println(hayCiclo ? "SI" : "NO");
+\end{lstlisting}
+
+
+\subsection{Grafo Dirigido (3 colores)}
+Un ciclo existe solo si se llega a un nodo que sigue "en la pila de recursión" (gris), no uno ya terminado (negro).
+\begin{lstlisting}
+// 0 = blanco, 1 = gris (en el camino actual), 2 = negro (terminado)
+static int[] color_;
+static boolean cicloDirigido(int u, ArrayList<Integer>[] adj) {
+    color_[u] = 1;
+    for (int v : adj[u]) {
+        if (color_[v] == 1) return true;
+        if (color_[v] == 0 && cicloDirigido(v, adj)) return true;
+    }
+    color_[u] = 2;
+    return false;
+}
+static boolean tieneCicloDirigido(int n, ArrayList<Integer>[] adj) {
+    color_ = new int[n + 1];
+    for (int i = 1; i <= n; i++)
+        if (color_[i] == 0 && cicloDirigido(i, adj)) return true;
+    return false;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comprobar si las dependencias entre tareas forman un ciclo.
+\begin{lstlisting}
+boolean hayCiclo = tieneCicloDirigido(n, adj);
+System.out.println(hayCiclo ? "Dependencias invalidas" : "Orden posible");
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Ordenamiento Topológico}
+% -------------------------------------------------------------------------
+Solo aplica a DAGs (grafos dirigidos acíclicos).
+
+\subsection{Kahn (BFS) --- Recomendado}
+\textbf{Complejidad:} $\mathcal{O}(V + E)$ \\
+Ventaja: detecta ciclos automáticamente (si \texttt{orden.size() != n}, no es DAG). Para obtener el orden lexicográficamente menor, cambiar la cola por una \texttt{PriorityQueue}.
+\begin{lstlisting}
+static List<Integer> topoSortKahn(int n, ArrayList<Integer>[] adj) {
+    int[] indeg = new int[n + 1];
+    for (int u = 1; u <= n; u++) for (int v : adj[u]) indeg[v]++;
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    for (int i = 1; i <= n; i++) if (indeg[i] == 0) q.add(i);
+    List<Integer> orden = new ArrayList<>();
+    while (!q.isEmpty()) {
+        int u = q.poll();
+        orden.add(u);
+        for (int v : adj[u]) if (--indeg[v] == 0) q.add(v);
+    }
+    if (orden.size() != n) return new ArrayList<>(); // hay ciclo, no es DAG
+    return orden;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: obtener un orden válido para cursar materias con prerrequisitos.
+\begin{lstlisting}
+List<Integer> orden = topoSortKahn(n, adj);
+
+if (orden.isEmpty()) System.out.println("Hay un ciclo");
+else for (int materia : orden) System.out.print(materia + " ");
+\end{lstlisting}
+
+
+\subsection{DFS (post-orden invertido)}
+\begin{lstlisting}
+static boolean[] visitadoTopo;
+static List<Integer> ordenTopo;
+static void dfsTopo(int u, ArrayList<Integer>[] adj) {
+    visitadoTopo[u] = true;
+    for (int v : adj[u]) if (!visitadoTopo[v]) dfsTopo(v, adj);
+    ordenTopo.add(u);
+}
+static List<Integer> topoSortDFS(int n, ArrayList<Integer>[] adj) {
+    visitadoTopo = new boolean[n + 1];
+    ordenTopo = new ArrayList<>();
+    for (int i = 1; i <= n; i++) if (!visitadoTopo[i]) dfsTopo(i, adj);
+    Collections.reverse(ordenTopo);
+    return ordenTopo; // NO valida ciclos, verificar con tieneCicloDirigido primero
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: construir un orden topológico cuando ya sabemos que el grafo es acíclico.
+\begin{lstlisting}
+List<Integer> orden = topoSortDFS(n, adj);
+for (int x : orden) System.out.print(x + " ");
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Caminos Mínimos con Pesos}
+% -------------------------------------------------------------------------
+
+\subsection{Dijkstra (pesos no negativos)}
+\textbf{Complejidad:} $\mathcal{O}((V + E) \log V)$
+\begin{lstlisting}
+static final long INF_LL = Long.MAX_VALUE / 4;
+static long[] dijkstra(int src, int n, ArrayList<int[]>[] adj) {
+    long[] dist = new long[n + 1];
+    Arrays.fill(dist, INF_LL);
+    PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+    dist[src] = 0;
+    pq.add(new long[]{0, src});
+
+    while (!pq.isEmpty()) {
+        long[] top = pq.poll();
+        long d = top[0]; int u = (int) top[1];
+        if (d != dist[u]) continue; // descarta entradas obsoletas
+
+        for (int[] e : adj[u]) {
+            int v = e[0]; long w = e[1];
+            if (d + w < dist[v]) {
+                dist[v] = d + w;
+                pq.add(new long[]{dist[v], v});
+            }
+        }
+    }
+    return dist;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la ruta más barata entre ciudades cuando las carreteras tienen costos no negativos.
+\begin{lstlisting}
+long[] dist = dijkstra(1, n, adjW);
+System.out.println(dist[n]); // costo minimo desde 1 hasta n
+\end{lstlisting}
+
+
+\subsection{Bellman-Ford (permite pesos negativos)}
+\textbf{Complejidad:} $\mathcal{O}(V \cdot E)$ en el peor caso; puede terminar antes si no hay más relajaciones.
+\begin{lstlisting}
+// edges[i] = {u, v, w}
+static boolean cicloNegativoBF; // resultado extra
+static long[] bellmanFord(int src, int n, long[][] edges) {
+    long[] dist = new long[n + 1];
+    Arrays.fill(dist, INF_LL);
+    dist[src] = 0;
+    for (int i = 0; i < n - 1; i++) {
+        boolean changed = false;
+        for (long[] e : edges) {
+            int u = (int) e[0], v = (int) e[1];
+            if (dist[u] != INF_LL && dist[u] + e[2] < dist[v]) {
+                dist[v] = dist[u] + e[2];
+                changed = true;
+            }
+        }
+        if (!changed) break; // ya convergio
+    }
+    cicloNegativoBF = false;
+    for (long[] e : edges)
+        if (dist[(int) e[0]] != INF_LL && dist[(int) e[0]] + e[2] < dist[(int) e[1]]) {
+            cicloNegativoBF = true; break;
+        }
+    return dist;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular rutas cuando existen descuentos que se representan con pesos negativos.
+\begin{lstlisting}
+long[] dist = bellmanFord(1, n, edges);
+
+if (cicloNegativoBF) System.out.println("Ciclo negativo");
+else System.out.println(dist[n]);
+\end{lstlisting}
+
+
+\subsection{Floyd-Warshall (todos los pares)}
+\textbf{Complejidad:} $\mathcal{O}(V^3)$. Práctico para $V \lesssim 500$.
+\begin{lstlisting}
+static void floydWarshall(long[][] dist, int n) {
+    // dist[i][j] = peso i->j, INF_LL si no hay arista, 0 si i == j
+    for (int k = 0; k < n; k++) {
+        for (int i = 0; i < n; i++) {
+            if (dist[i][k] == INF_LL) continue;
+            final long dik = dist[i][k];
+            long[] di = dist[i], dk = dist[k]; // filas locales: mas rapido en Java
+            for (int j = 0; j < n; j++) {
+                if (dk[j] == INF_LL) continue;
+                if (dik + dk[j] < di[j]) di[j] = dik + dk[j];
+            }
+        }
+    }
+    // Ciclo negativo si dist[i][i] < 0 para algun i
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: obtener la distancia mínima entre cualquier par de ciudades.
+\begin{lstlisting}
+floydWarshall(dist, n);
+System.out.println(dist[2][5]); // mejor ruta 2 -> 5
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Árbol de Expansión Mínima (MST)}
+% -------------------------------------------------------------------------
+
+\subsection{Kruskal (recomendado, más fácil de codear)}
+\textbf{Complejidad:} $\mathcal{O}(E \log E)$. Requiere \texttt{DSU} (ver capítulo de Estructuras de Datos).
+\begin{lstlisting}
+// edges[i] = {u, v, w}
+static long kruskal(int n, int[][] edges) {
+    Arrays.sort(edges, (a, b) -> Integer.compare(a[2], b[2]));
+    DSU dsu = new DSU(n + 1);
+    long costoTotal = 0; int aristasUsadas = 0;
+    for (int[] e : edges) {
+        if (dsu.unite(e[0], e[1])) {
+            costoTotal += e[2];
+            if (++aristasUsadas == n - 1) break; // MST completa
+        }
+    }
+    // Si aristasUsadas != n - 1, el grafo no es conexo
+    return costoTotal;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: conectar todas las ciudades gastando el mínimo posible en carreteras.
+\begin{lstlisting}
+int[][] edges = {{1,2,4}, {2,3,1}, {1,3,3}, {3,4,2}};
+System.out.println(kruskal(4, edges)); // 1 + 2 + 3 = 6
+\end{lstlisting}
+
+
+\subsection{Prim (mejor para grafos densos)}
+\textbf{Complejidad:} $\mathcal{O}(E \log V)$
+\begin{lstlisting}
+static long prim(int n, ArrayList<int[]>[] adj) {
+    boolean[] inMST = new boolean[n + 1];
+    PriorityQueue<long[]> pq = new PriorityQueue<>((a, b) -> Long.compare(a[0], b[0]));
+    pq.add(new long[]{0, 1}); // asumiendo raiz = nodo 1
+    long costoTotal = 0;
+    while (!pq.isEmpty()) {
+        long[] top = pq.poll();
+        int u = (int) top[1];
+        if (inMST[u]) continue;
+        inMST[u] = true; costoTotal += top[0];
+        for (int[] e : adj[u]) if (!inMST[e[0]]) pq.add(new long[]{e[1], e[0]});
+    }
+    return costoTotal;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: construir una red mínima de cables conectando todos los edificios.
+\begin{lstlisting}
+long costo = prim(n, adjW);
+System.out.println(costo);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Componentes Fuertemente Conexas: Tarjan}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$. Encuentra SCC de un grafo dirigido en una sola pasada DFS.
+\begin{lstlisting}
+static int timerScc, sccCount;
+static ArrayList<Integer>[] adjScc;
+static int[] disc, low, comp;
+static boolean[] onStack;
+static ArrayDeque<Integer> stScc = new ArrayDeque<>();
+static void tarjanDfs(int u) {
+    disc[u] = low[u] = timerScc++;
+    stScc.push(u); onStack[u] = true;
+    for (int v : adjScc[u]) {
+        if (disc[v] == -1) { tarjanDfs(v); low[u] = Math.min(low[u], low[v]); }
+        else if (onStack[v]) low[u] = Math.min(low[u], disc[v]);
+    }
+    if (low[u] == disc[u]) {
+        while (true) {
+            int v = stScc.pop(); onStack[v] = false;
+            comp[v] = sccCount;
+            if (v == u) break;
+        }
+        sccCount++;
+    }
+}
+static void tarjanSCC(int n) {
+    disc = new int[n + 1]; low = new int[n + 1]; comp = new int[n + 1];
+    Arrays.fill(disc, -1); Arrays.fill(comp, -1);
+    onStack = new boolean[n + 1];
+    timerScc = 0; sccCount = 0;
+    for (int i = 1; i <= n; i++) if (disc[i] == -1) tarjanDfs(i);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar grupos de páginas web donde cada página puede llegar a las demás.
+\begin{lstlisting}
+adjScc = adj;
+tarjanSCC(n);
+System.out.println("La pagina 3 pertenece a SCC " + comp[3]);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Puentes y Puntos de Articulación}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$. Aristas/vértices cuya eliminación desconecta el grafo (grafo NO dirigido).
+\begin{lstlisting}
+static int timerBridge;
+static ArrayList<Integer>[] adjBridge;
+static int[] discB, lowB, parentB;
+static boolean[] esArticulacion;
+static List<int[]> puentes = new ArrayList<>();
+static void bridgeDfs(int u) {
+    discB[u] = lowB[u] = timerBridge++;
+    int hijos = 0;
+    for (int v : adjBridge[u]) {
+        if (v == parentB[u]) continue;
+        if (discB[v] != -1) {
+            lowB[u] = Math.min(lowB[u], discB[v]);
+        } else {
+            hijos++;
+            parentB[v] = u;
+            bridgeDfs(v);
+            lowB[u] = Math.min(lowB[u], lowB[v]);
+            if (lowB[v] > discB[u]) puentes.add(new int[]{u, v});
+            if (parentB[u] != -1 && lowB[v] >= discB[u]) esArticulacion[u] = true;
+        }
+    }
+    if (parentB[u] == -1 && hijos > 1) esArticulacion[u] = true; // caso raiz
+}
+static void encontrarPuentesYArticulacion(int n) {
+    discB = new int[n + 1]; lowB = new int[n + 1]; parentB = new int[n + 1];
+    Arrays.fill(discB, -1); Arrays.fill(parentB, -1);
+    esArticulacion = new boolean[n + 1];
+    puentes.clear(); timerBridge = 0;
+    for (int i = 1; i <= n; i++) if (discB[i] == -1) bridgeDfs(i);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: detectar carreteras críticas cuya eliminación desconecta una red.
+\begin{lstlisting}
+adjBridge = adj;
+encontrarPuentesYArticulacion(n);
+
+for (int[] p : puentes)
+    System.out.println(p[0] + " - " + p[1]);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Ancestro Común Más Bajo (LCA) --- Binary Lifting}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V \log V)$ preprocesamiento, $\mathcal{O}(\log V)$ por consulta. El DFS es iterativo (BFS por niveles) para no reventar la pila en árboles tipo cadena.
+\begin{lstlisting}
+static int LOG_;
+static int[][] upLca;
+static int[] depthLca;
+static ArrayList<Integer>[] adjLca;
+static void lcaInit(int n, int raiz) {
+    LOG_ = 1;
+    while ((1 << LOG_) <= n) LOG_++;
+    upLca = new int[LOG_][n + 1];
+    depthLca = new int[n + 1];
+    for (int[] fila : upLca) Arrays.fill(fila, -1);
+    // BFS para calcular padre directo y profundidad (orden por niveles)
+    boolean[] vis = new boolean[n + 1];
+    ArrayDeque<Integer> q = new ArrayDeque<>();
+    q.add(raiz); vis[raiz] = true;
+    while (!q.isEmpty()) {
+        int u = q.poll();
+        for (int j = 1; j < LOG_; j++)
+            upLca[j][u] = (upLca[j-1][u] == -1) ? -1 : upLca[j-1][upLca[j-1][u]];
+        for (int v : adjLca[u]) if (!vis[v]) {
+            vis[v] = true; upLca[0][v] = u; depthLca[v] = depthLca[u] + 1; q.add(v);
+        }
+    }
+}
+static int lcaQuery(int u, int v) {
+    if (depthLca[u] < depthLca[v]) { int t = u; u = v; v = t; }
+    int diff = depthLca[u] - depthLca[v];
+    for (int j = 0; j < LOG_; j++) if (((diff >> j) & 1) == 1) u = upLca[j][u];
+    if (u == v) return u;
+    for (int j = LOG_ - 1; j >= 0; j--)
+        if (upLca[j][u] != upLca[j][v]) { u = upLca[j][u]; v = upLca[j][v]; }
+    return upLca[0][u];
+}
+// Distancia entre u y v en el arbol:
+static int distArbol(int u, int v) {
+    int l = lcaQuery(u, v);
+    return depthLca[u] + depthLca[v] - 2 * depthLca[l];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el ancestro común de dos empleados en un árbol jerárquico.
+\begin{lstlisting}
+adjLca = adj;
+lcaInit(n, 1);
+
+int jefeComun = lcaQuery(12, 19);
+System.out.println(jefeComun);
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{2-SAT}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V + E)$. Usa Kosaraju sobre el grafo de implicaciones. \texttt{addClause(a, va, b, vb)} agrega la cláusula $(x_a = va) \lor (x_b = vb)$.
+\begin{lstlisting}
+static class TwoSAT {
+    int n;
+    ArrayList<Integer>[] adj, radj;
+    int[] comp; boolean[] visited, assign;
+    List<Integer> order = new ArrayList<>();
+    @SuppressWarnings("unchecked")
+    TwoSAT(int n) {
+        this.n = n;
+        adj = new ArrayList[2 * n]; radj = new ArrayList[2 * n];
+        for (int i = 0; i < 2 * n; i++) { adj[i] = new ArrayList<>(); radj[i] = new ArrayList<>(); }
+        comp = new int[2 * n]; Arrays.fill(comp, -1);
+        visited = new boolean[2 * n];
+    }
+    int idx(int var, boolean val) { return 2 * var + (val ? 1 : 0); }
+    void addClause(int var1, boolean val1, int var2, boolean val2) {
+        // (a OR b)  ==  (!a -> b) AND (!b -> a)
+        adj[idx(var1, !val1)].add(idx(var2, val2));
+        adj[idx(var2, !val2)].add(idx(var1, val1));
+        radj[idx(var2, val2)].add(idx(var1, !val1));
+        radj[idx(var1, val1)].add(idx(var2, !val2));
+    }
+    void dfs1(int u) {
+        visited[u] = true;
+        for (int v : adj[u]) if (!visited[v]) dfs1(v);
+        order.add(u);
+    }
+    void dfs2(int u, int c) {
+        comp[u] = c;
+        for (int v : radj[u]) if (comp[v] == -1) dfs2(v, c);
+    }
+    boolean solve() {
+        for (int i = 0; i < 2 * n; i++) if (!visited[i]) dfs1(i);
+        int c = 0;
+        for (int i = 2 * n - 1; i >= 0; i--) {
+            int u = order.get(i);
+            if (comp[u] == -1) dfs2(u, c++);
+        }
+        assign = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            if (comp[idx(i, true)] == comp[idx(i, false)]) return false;
+            assign[i] = comp[idx(i, true)] > comp[idx(i, false)];
+        }
+        return true;
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: elegir valores booleanos que satisfagan restricciones como (A o B).
+\begin{lstlisting}
+TwoSAT sat = new TwoSAT(3);
+
+sat.addClause(0, true, 1, false); // x0 OR !x1
+sat.addClause(1, true, 2, true);  // x1 OR x2
+
+if (sat.solve()) System.out.println("Existe una asignacion: " + Arrays.toString(sat.assign));
+else System.out.println("No existe");
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Flujo Máximo: Edmonds-Karp}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(V E^2)$. Usa matriz de capacidades (para $V \lesssim 500$). \texttt{adjFlujo} debe tener las aristas en \textbf{ambos} sentidos (para el grafo residual).
+\begin{lstlisting}
+static final int INF = 1_000_000_000;
+static int nFlujo;
+static int[][] capacidad;
+static ArrayList<Integer>[] adjFlujo;
+static int bfsFlujo(int s, int t, int[] parent) {
+    Arrays.fill(parent, -1); parent[s] = -2;
+    ArrayDeque<int[]> q = new ArrayDeque<>();
+    q.add(new int[]{s, INF});
+    while (!q.isEmpty()) {
+        int[] cf = q.poll();
+        int cur = cf[0], flow = cf[1];
+        for (int next : adjFlujo[cur]) {
+            if (parent[next] == -1 && capacidad[cur][next] > 0) {
+                parent[next] = cur;
+                int newFlow = Math.min(flow, capacidad[cur][next]);
+                if (next == t) return newFlow;
+                q.add(new int[]{next, newFlow});
+            }
+        }
+    }
+    return 0;
+}
+static long edmondsKarp(int s, int t) {
+    long flow = 0; int[] parent = new int[nFlujo]; int newFlow;
+    while ((newFlow = bfsFlujo(s, t, parent)) > 0) {
+        flow += newFlow; int cur = t;
+        while (cur != s) {
+            int prev = parent[cur];
+            capacidad[prev][cur] -= newFlow;
+            capacidad[cur][prev] += newFlow;
+            cur = prev;
+        }
+    }
+    return flow;
+}
+// Agregar arista dirigida u->v con capacidad c
+static void addFlowEdge(int u, int v, int c) {
+    if (capacidad[u][v] == 0 && capacidad[v][u] == 0) { adjFlujo[u].add(v); adjFlujo[v].add(u); }
+    capacidad[u][v] += c;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular cuántas unidades de agua pueden enviarse desde una fuente hasta un destino.
+\begin{lstlisting}
+nFlujo = 4; capacidad = new int[4][4];
+adjFlujo = new ArrayList[4];
+for (int i = 0; i < 4; i++) adjFlujo[i] = new ArrayList<>();
+addFlowEdge(0, 1, 3); addFlowEdge(0, 2, 2);
+addFlowEdge(1, 3, 2); addFlowEdge(2, 3, 3); addFlowEdge(1, 2, 1);
+System.out.println(edmondsKarp(0, 3)); // 5
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Grafos Implícitos en Grid/Matriz}
+% -------------------------------------------------------------------------
+\textbf{Complejidad:} $\mathcal{O}(R \cdot C)$ donde $R, C$ son filas y columnas. \\
+Muy frecuente en competencia: laberintos, conteo de islas, agua/incendio expandiéndose. Cada celda es un nodo implícito, sin necesidad de construir \texttt{adj} explícitamente. Leer el grid como \texttt{char[][]} (\texttt{in.next().toCharArray()}).
+\begin{lstlisting}
+static int R, C;
+static char[][] grid; // grid[i][j] = caracter de la celda
+static int[][] distGrid;
+// 4 direcciones (arriba, abajo, izquierda, derecha)
+static final int[] dx4 = {-1, 1, 0, 0};
+static final int[] dy4 = {0, 0, -1, 1};
+// 8 direcciones (agrega diagonales)
+static final int[] dx8 = {-1,-1,-1, 0, 0, 1, 1, 1};
+static final int[] dy8 = {-1, 0, 1,-1, 1,-1, 0, 1};
+
+static boolean dentroDelGrid(int x, int y) { return x >= 0 && x < R && y >= 0 && y < C; }
+
+static void bfsGrid(int startX, int startY, char obstaculo) {
+    distGrid = new int[R][C];
+    for (int[] fila : distGrid) Arrays.fill(fila, -1);
+    ArrayDeque<int[]> q = new ArrayDeque<>();
+    distGrid[startX][startY] = 0;
+    q.add(new int[]{startX, startY});
+    while (!q.isEmpty()) {
+        int[] p = q.poll();
+        int x = p[0], y = p[1];
+        for (int d = 0; d < 4; d++) {
+            int nx = x + dx4[d], ny = y + dy4[d];
+            if (dentroDelGrid(nx, ny) && distGrid[nx][ny] == -1 && grid[nx][ny] != obstaculo) {
+                distGrid[nx][ny] = distGrid[x][y] + 1;
+                q.add(new int[]{nx, ny});
+            }
+        }
+    }
+}
+// Contar componentes conexas en grid (ej: contar islas). Iterativo: sin stack overflow
+static int contarIslas(char tierra) {
+    boolean[][] vis = new boolean[R][C];
+    int islas = 0;
+    ArrayDeque<int[]> st = new ArrayDeque<>();
+    for (int i = 0; i < R; i++)
+        for (int j = 0; j < C; j++) {
+            if (grid[i][j] != tierra || vis[i][j]) continue;
+            islas++;
+            vis[i][j] = true; st.push(new int[]{i, j});
+            while (!st.isEmpty()) {
+                int[] p = st.pop();
+                for (int d = 0; d < 4; d++) {
+                    int nx = p[0] + dx4[d], ny = p[1] + dy4[d];
+                    if (dentroDelGrid(nx, ny) && !vis[nx][ny] && grid[nx][ny] == tierra) {
+                        vis[nx][ny] = true; st.push(new int[]{nx, ny});
+                    }
+                }
+            }
+        }
+    return islas;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la distancia mínima entre dos casillas de un laberinto.
+\begin{lstlisting}
+grid = new char[][]{
+    "...#".toCharArray(),
+    "....".toCharArray(),
+    "#...".toCharArray()
+};
+R = grid.length;
+C = grid[0].length;
+
+bfsGrid(0, 0, '#');
+System.out.println(distGrid[2][3]); // 5
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Errores Comunes que Cuestan Penalizaciones}
+% -------------------------------------------------------------------------
+\begin{itemize}
+    \item Olvidar reiniciar \texttt{visitado}/\texttt{dist}/\texttt{adj} entre casos de prueba (multi-test).
+    \item No verificar límites de un grid/matriz antes de moverse a un vecino.
+    \item Confundir grafo dirigido vs no dirigido al agregar aristas.
+    \item Usar DFS recursivo en grafos grandes con forma de cadena $\rightarrow$ \texttt{StackOverflowError}. Usar BFS, DFS iterativo o \texttt{Thread} con pila grande.
+    \item En BFS: marcar visitado al \textbf{encolar}, no al desencolar (si no, el mismo nodo entra varias veces a la cola).
+    \item Usar Dijkstra con pesos negativos (da resultados incorrectos): usar Bellman-Ford en ese caso.
+    \item Olvidar que \texttt{topoSortDFS} no detecta ciclos por sí solo: verificar aciclicidad antes, o usar Kahn directamente.
+    \item En 0/1 BFS, confundir el orden de \texttt{addFirst}/\texttt{addLast} (0 al frente, 1 al final).
+    \item En Java: \texttt{ArrayList<Integer>.remove(x)} con \texttt{int x} borra por \textbf{índice}, no por valor. Usar \texttt{remove(Integer.valueOf(x))}.
+    \item Olvidar \texttt{out.flush()} al final: la salida queda vacía y da WA.
+\end{itemize}
+
+% =========================================================================
+\chapter{Cadenas (Strings)}
+% =========================================================================
+\section{Notas de Strings en Java}
+\begin{itemize}
+    \item \texttt{String} es inmutable: para construir texto usar \texttt{StringBuilder} (\texttt{append}, \texttt{reverse}, \texttt{insert}, \texttt{setCharAt}).
+    \item Comparar contenido con \texttt{s.equals(t)}, \textbf{nunca} con \texttt{==}. Orden lexicográfico: \texttt{s.compareTo(t)}.
+    \item Para recorrer muchas veces, convertir a \texttt{char[]} (\texttt{s.toCharArray()}): \texttt{charAt} hace verificación de límites en cada llamada.
+    \item \texttt{s.substring(l, r)} es $[l, r)$ y crea una copia ($\mathcal{O}(r-l)$).
+    \item \texttt{s.split("\textbackslash\textbackslash s+")} separa por espacios; \texttt{s.trim()} quita bordes.
+\end{itemize}
+\begin{lstlisting}
+String s = "radar";
+boolean esPalindromo = new StringBuilder(s).reverse().toString().equals(s);
+int pos = "abracadabra".indexOf("cad");       // 4 (-1 si no esta)
+String[] palabras = "  hola   mundo ".trim().split("\\s+"); // ["hola", "mundo"]
+\end{lstlisting}
+
+\section{KMP (Knuth-Morris-Pratt)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N + M)$, donde $N$ es el texto y $M$ el patrón. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(M)$ \\
+Busca todas las ocurrencias de un patrón dentro de un texto sin retroceder en el texto, usando una tabla de fallos (\textit{prefix function}) precalculada sobre el patrón.
+\begin{lstlisting}
+static int[] buildPrefixFunction(char[] pat) {
+    int m = pat.length;
+    int[] pi = new int[m];
+    for (int i = 1; i < m; i++) {
+        int j = pi[i-1];
+        while (j > 0 && pat[i] != pat[j]) j = pi[j-1];
+        if (pat[i] == pat[j]) j++;
+        pi[i] = j;
+    }
+    return pi;
+}
+// Devuelve las posiciones (0-indexadas) en 'texto' donde inicia 'pat'
+static List<Integer> kmpSearch(String texto, String patron) {
+    char[] t = texto.toCharArray(), pat = patron.toCharArray();
+    int[] pi = buildPrefixFunction(pat);
+    List<Integer> ocurrencias = new ArrayList<>();
+    int j = 0;
+    for (int i = 0; i < t.length; i++) {
+        while (j > 0 && t[i] != pat[j]) j = pi[j-1];
+        if (t[i] == pat[j]) j++;
+        if (j == pat.length) {
+            ocurrencias.add(i - j + 1);
+            j = pi[j-1];
+        }
+    }
+    return ocurrencias;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar todas las posiciones donde aparece una palabra dentro de un texto.
+\begin{lstlisting}
+List<Integer> posiciones = kmpSearch("abracadabra", "abra");
+System.out.println(posiciones); // [0, 7]
+\end{lstlisting}
+
+\section{Z-Function}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Para cada posición $i$, calcula la longitud del prefijo común más largo entre la cadena completa y el sufijo que empieza en $i$. Útil para \textit{matching} de patrones (concatenando $pat + \# + texto$) y detección de periodicidad.
+\begin{lstlisting}
+static int[] zFunction(String str) {
+    char[] s = str.toCharArray();
+    int n = s.length;
+    int[] z = new int[n];
+    int l = 0, r = 0;
+    for (int i = 1; i < n; i++) {
+        if (i < r) z[i] = Math.min(r - i, z[i - l]);
+        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;
+        if (i + z[i] > r) { l = i; r = i + z[i]; }
+    }
+    return z;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comparar rápidamente cada sufijo con el prefijo de una cadena.
+\begin{lstlisting}
+int[] z = zFunction("aaaaab");
+System.out.println(z[1]); // 4
+\end{lstlisting}
+
+\section{Hashing de Strings (Polinomial)}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Precomputo:} $\mathcal{O}(N)$
+    \item \textbf{Consulta de hash de subcadena:} $\mathcal{O}(1)$
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Permite comparar subcadenas en O(1) tras el precomputo, útil para detectar duplicados o hacer búsqueda binaria sobre la longitud del prefijo/subcadena común. Se recomienda usar doble hashing (dos módulos o dos bases) para evitar colisiones adversariales.
+\begin{lstlisting}
+static class StringHash {
+    long[] h, p;
+    final long MOD, BASE;
+    StringHash(String s, long mod, long base) {
+        MOD = mod; BASE = base;
+        int n = s.length();
+        h = new long[n + 1]; p = new long[n + 1];
+        p[0] = 1;
+        for (int i = 0; i < n; i++) {
+            h[i+1] = (h[i] * BASE + s.charAt(i)) % MOD;
+            p[i+1] = (p[i] * BASE) % MOD;
+        }
+    }
+    StringHash(String s) { this(s, 1_000_000_007L, 131); }
+    // Hash del rango [l, r] (0-indexado, inclusivo)
+    long getHash(int l, int r) {
+        long res = (h[r+1] - h[l] * p[r-l+1]) % MOD;
+        return res < 0 ? res + MOD : res;
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comparar rápidamente dos subcadenas para detectar si tienen el mismo hash.
+\begin{lstlisting}
+StringHash h1 = new StringHash("abcabc");
+StringHash h2 = new StringHash("abcabc", 998244353L, 137); // doble hash
+
+boolean iguales = h1.getHash(0, 2) == h1.getHash(3, 5)
+               && h2.getHash(0, 2) == h2.getHash(3, 5);
+System.out.println(iguales); // true ("abc" == "abc")
+\end{lstlisting}
+
+\section{Manacher (Palíndromos)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Encuentra el radio del palíndromo más largo centrado en cada posición, manejando de forma unificada los casos de longitud par e impar mediante la inserción de separadores.
+\begin{lstlisting}
+// Retorna, para la cadena transformada t = "#a#b#b#a#", el radio de palindromo en cada centro
+static int[] manacher(String s) {
+    StringBuilder sb = new StringBuilder("#");
+    for (char c : s.toCharArray()) sb.append(c).append('#');
+    char[] t = sb.toString().toCharArray();
+    int n = t.length;
+    int[] radio = new int[n];
+    int l = 0, r = -1;
+    for (int i = 0; i < n; i++) {
+        int k = (i > r) ? 1 : Math.min(radio[l + r - i], r - i + 1);
+        while (i - k >= 0 && i + k < n && t[i-k] == t[i+k]) k++;
+        radio[i] = k--;
+        if (i + k > r) { l = i - k; r = i + k; }
+    }
+    return radio; // longitud del palindromo centrado en i es radio[i]-1
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el palíndromo más largo de una palabra.
+\begin{lstlisting}
+int[] radio = manacher("abacaba");
+
+int mejor = 0;
+for (int r : radio) mejor = Math.max(mejor, r - 1);
+System.out.println(mejor); // 7
+\end{lstlisting}
+
+\section{Boyer-Moore (Búsqueda de Patrones)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N + M)$ en promedio, y en el mejor caso llega a ser \textbf{sublineal} ($\mathcal{O}(N/M)$) ya que permite saltar varias posiciones del texto de una vez. Peor caso $\mathcal{O}(N \cdot M)$ sin la heurística de sufijo bueno (poco común en la práctica). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(M + \Sigma)$, donde $\Sigma$ es el tamaño del alfabeto. \\
+A diferencia de KMP (que avanza de izquierda a derecha comparando), Boyer-Moore compara el patrón contra el texto \textbf{de derecha a izquierda}, y cuando encuentra un mismatch usa la heurística del \textit{"bad character"} para saltar el patrón varias posiciones de una sola vez. Es el algoritmo que usan en la práctica muchos motores de búsqueda de texto (ej. \texttt{grep}) por su gran rendimiento en alfabetos grandes.
+\begin{lstlisting}
+// Heuristica del "bad character": para cada caracter guarda su ultima posicion en el patron
+static int[] buildBadCharTable(char[] pat) {
+    int[] lastOcc = new int[65536]; // alfabeto completo de char en Java
+    Arrays.fill(lastOcc, -1);
+    for (int i = 0; i < pat.length; i++) lastOcc[pat[i]] = i;
+    return lastOcc;
+}
+// Devuelve las posiciones (0-indexadas) en 'texto' donde inicia 'pat'
+static List<Integer> boyerMooreSearch(String texto, String patron) {
+    char[] t = texto.toCharArray(), pat = patron.toCharArray();
+    int n = t.length, m = pat.length;
+    List<Integer> ocurrencias = new ArrayList<>();
+    if (m == 0 || m > n) return ocurrencias;
+    int[] badChar = buildBadCharTable(pat);
+    int s = 0; // desplazamiento del patron respecto al inicio del texto
+    while (s <= n - m) {
+        int j = m - 1;
+        // Compara de derecha a izquierda mientras los caracteres coincidan
+        while (j >= 0 && pat[j] == t[s + j]) j--;
+        if (j < 0) {
+            ocurrencias.add(s); // match completo
+            // Desplaza usando el caracter siguiente al patron (o 1 si no hay mas texto)
+            s += (s + m < n) ? m - badChar[t[s + m]] : 1;
+        } else {
+            // Salta segun la ultima ocurrencia del caracter conflictivo en el patron
+            s += Math.max(1, j - badChar[t[s + j]]);
+        }
+    }
+    return ocurrencias;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: buscar una palabra dentro de un texto usando saltos grandes.
+\begin{lstlisting}
+List<Integer> posiciones = boyerMooreSearch("abracadabra", "cad");
+System.out.println(posiciones); // [4]
+\end{lstlisting}
+
+\subsubsection{Variante: Boyer-Moore Voting Algorithm (Elemento Mayoritario)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+No confundir con el algoritmo anterior: comparte el nombre del mismo autor (Robert S. Boyer) pero resuelve un problema distinto — encontrar el elemento que aparece \textbf{más de $N/2$ veces} en un arreglo, en una sola pasada y sin memoria extra.
+\begin{lstlisting}
+// Encuentra el elemento mayoritario (aparece > n/2 veces), o -1 si no existe
+// IMPORTANTE: la segunda pasada es obligatoria; sin ella se puede devolver un candidato invalido
+static int boyerMooreVoting(int[] arr) {
+    int candidato = 0, contador = 0;
+    for (int x : arr) {
+        if (contador == 0) candidato = x;
+        contador += (x == candidato) ? 1 : -1;
+    }
+    int freq = 0;
+    for (int x : arr) if (x == candidato) freq++;
+    return (freq > arr.length / 2) ? candidato : -1;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{boyerMooreVoting} sobre datos pequeños para ver qué resultado produce.
+\begin{lstlisting}
+int[] a = {2, 2, 1, 2, 3, 2};
+System.out.println(boyerMooreVoting(a)); // 2 (aparece 4 de 6 veces)
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Programación Dinámica (DP)}
+% =========================================================================
+
+% -------------------------------------------------------------------------
+\section{¿Cuándo Usar Programación Dinámica?}
+% -------------------------------------------------------------------------
+DP aplica cuando el problema cumple \textbf{ambas} condiciones:
+\begin{itemize}
+    \item \textbf{Subestructura óptima:} la solución óptima del problema completo se puede construir a partir de soluciones óptimas de subproblemas más pequeños.
+    \item \textbf{Subproblemas superpuestos:} al resolver recursivamente, los mismos subproblemas se repiten muchas veces (si no se repiten, es simple recursión/divide y vencerás, no DP).
+\end{itemize}
+\textbf{Pistas típicas en el enunciado:}
+\begin{itemize}
+    \item "Cuenta el número de formas de..." / "¿Cuántas maneras hay de...?"
+    \item "Encuentra el mínimo/máximo costo/valor/longitud para..."
+    \item "¿Es posible lograr...?" (decisión, sí/no) con restricciones acumulativas.
+    \item El problema se puede describir con un estado que depende de "decisiones anteriores" (ej. posición actual, capacidad restante, elementos ya usados).
+    \item Fuerza bruta recursiva sería exponencial, pero el número de \textbf{estados distintos} es polinomial.
+\end{itemize}
+\textbf{Cómo diseñar la solución (pasos sugeridos):}
+\begin{enumerate}
+    \item Define el \textbf{estado}: ¿qué información mínima necesito para tomar la siguiente decisión? (ej. índice actual, peso restante, máscara de visitados).
+    \item Define la \textbf{transición}: dado un estado, ¿cómo se llega a los estados siguientes/anteriores?
+    \item Define el/los \textbf{caso(s) base}.
+    \item Decide el \textbf{orden de cálculo}: top-down (memoización, más fácil de escribir) o bottom-up (tabulación, evita stack overflow y suele ser más rápido; \textbf{en Java es casi siempre preferible}).
+    \item Verifica la \textbf{complejidad}: (cantidad de estados) $\times$ (costo por transición).
+\end{enumerate}
+
+% -------------------------------------------------------------------------
+\section{Plantilla General de DP (Top-Down / Memoización)}
+% -------------------------------------------------------------------------
+\textbf{Complejidad de Tiempo:} (número de estados) $\times$ (costo de la transición). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(\text{número de estados})$ para la tabla de memo. \\
+Esqueleto reutilizable: solo hay que cambiar el caso base y la transición según el problema. El ejemplo concreto cuenta caminos en una grilla moviéndose solo hacia la derecha o hacia abajo (resultado conocido: $\binom{i+j}{i}$).
+\begin{lstlisting}
+// ---- Version con arreglo (mas rapida, requiere conocer los limites del estado) ----
+static final int MAXI = 1005, MAXJ = 1005;
+static long[][] dpGeneral = new long[MAXI][MAXJ];
+static boolean[][] visitadoDp = new boolean[MAXI][MAXJ]; // resetear entre casos
+
+static long solve(int i, int j /*, parametros adicionales del problema */) {
+    // 1) Caso(s) base
+    if (i < 0 || j < 0) return 0;
+    if (i == 0 && j == 0) return 1;
+    // 2) Memo hit: si ya se calculo este estado, devolverlo sin recalcular
+    if (visitadoDp[i][j]) return dpGeneral[i][j];
+    visitadoDp[i][j] = true;
+    // 3) Transicion: combinar resultados de subproblemas mas pequenos
+    long res = solve(i - 1, j) + solve(i, j - 1);
+    return dpGeneral[i][j] = res % MOD;
+}
+
+// ---- Version con HashMap (cuando el estado no cabe en un arreglo) ----
+// Codificar el estado en un long es mucho mas rapido que usar objetos como clave
+static HashMap<Long, Long> memoGenerico = new HashMap<>();
+static long solveMap(int i, int j) {
+    if (i < 0 || j < 0) return 0;
+    if (i == 0 && j == 0) return 1;
+    long key = ((long) i << 32) | j;
+    Long cached = memoGenerico.get(key);
+    if (cached != null) return cached;
+    long res = (solveMap(i - 1, j) + solveMap(i, j - 1)) % MOD;
+    memoGenerico.put(key, res);
+    return res;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar cuántos caminos existen en una cuadrícula moviéndose solo derecha/abajo.
+\begin{lstlisting}
+for (boolean[] fila : visitadoDp) Arrays.fill(fila, false);
+
+System.out.println(solve(3, 4)); // C(7,3) = 35
+\end{lstlisting}
+
+\textbf{Tip:} si la versión recursiva (top-down) hace stack overflow por demasiada profundidad, convertir a \textit{bottom-up} (tabulación): iterar los estados en el orden correcto (de los casos base hacia el estado final) usando bucles \texttt{for} en vez de recursión.
+
+% -------------------------------------------------------------------------
+\section{Fibonacci con Memoización}
+% -------------------------------------------------------------------------
+Ejemplo clásico de subproblemas superpuestos: $F(n) = F(n-1) + F(n-2)$ recalcula los mismos valores exponencialmente sin memoizar. Ver también la sección "Probabilidad y Recurrencias" en el capítulo de Fórmulas Matemáticas Esenciales para la versión matricial $\mathcal{O}(\log n)$.
+
+\subsection{Versión Iterativa con Arreglo}
+\textbf{Complejidad:} $\mathcal{O}(N)$ tiempo y espacio. Ideal cuando $N \lesssim 10^7$. En Java se prefiere iterativa: la versión recursiva con $N = 10^6$ desborda la pila.
+\begin{lstlisting}
+static long[] fibTabla(int n) {
+    long[] f = new long[Math.max(2, n + 1)];
+    f[0] = 0; f[1] = 1;
+    for (int i = 2; i <= n; i++) f[i] = (f[i-1] + f[i-2]) % MOD;
+    return f;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular Fibonacci cuando el máximo N se conoce y cabe en un arreglo.
+\begin{lstlisting}
+long[] f = fibTabla(40);
+System.out.println(f[40]); // 102334155
+\end{lstlisting}
+
+
+\subsection{Versión Recursiva con \texttt{HashMap}}
+\textbf{Complejidad:} $\mathcal{O}(N)$ tiempo, sin necesidad de reservar un arreglo de tamaño fijo por adelantado (cuidado con la profundidad de recursión).
+\begin{lstlisting}
+static HashMap<Long, Long> memoFibMap = new HashMap<>();
+static long fibonacciMemoMap(long n) {
+    if (n <= 1) return n;
+    Long c = memoFibMap.get(n);
+    if (c != null) return c;
+    long res = (fibonacciMemoMap(n - 1) + fibonacciMemoMap(n - 2)) % MOD;
+    memoFibMap.put(n, res);
+    return res;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{fibonacciMemoMap} sobre datos pequeños.
+\begin{lstlisting}
+memoFibMap.clear();
+System.out.println(fibonacciMemoMap(20)); // 6765
+\end{lstlisting}
+
+
+\subsection{Fast Doubling con Memoización}
+\textbf{Complejidad:} $\mathcal{O}(\log N)$. La mejor opción para $N$ gigante (hasta $10^{18}$) manteniendo un estilo recursivo. Se basa en las identidades:
+\[
+F(2k) = F(k)\cdot(2F(k+1)-F(k)), \qquad F(2k+1) = F(k)^2 + F(k+1)^2
+\]
+\begin{lstlisting}
+// Devuelve {F(n), F(n+1)} modulo MOD (profundidad de recursion: log2(n))
+static long[] fibFastDoubling(long n) {
+    if (n == 0) return new long[]{0, 1};
+    long[] r = fibFastDoubling(n / 2);
+    long fk = r[0], fk1 = r[1];
+    long c = fk * ((2 * fk1 - fk + MOD) % MOD) % MOD; // F(2k)
+    long d = (fk * fk % MOD + fk1 * fk1 % MOD) % MOD;  // F(2k+1)
+    if (n % 2 == 0) return new long[]{c, d};
+    return new long[]{d, (c + d) % MOD};
+}
+static long fibonacciFastDoubling(long n) { return fibFastDoubling(n)[0]; }
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular Fibonacci para valores gigantes en O(log N).
+\begin{lstlisting}
+System.out.println(fibonacciFastDoubling(1_000_000_000_000L));
+\end{lstlisting}
+
+
+% =========================================================================
+\section{Mochila 0-1 (0-1 Knapsack)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \cdot W)$, donde $N$ es la cantidad de elementos y $W$ la capacidad de peso máximo de la mochila. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(W)$ mediante optimización con un arreglo unidimensional (recorriendo $w$ \textbf{de mayor a menor} para no reutilizar el mismo objeto).
+\begin{lstlisting}
+static long knapsack(int W, int[] peso, long[] valor) {
+    long[] dp = new long[W + 1];
+    for (int i = 0; i < peso.length; i++)
+        for (int w = W; w >= peso[i]; w--)
+            dp[w] = Math.max(dp[w], dp[w - peso[i]] + valor[i]);
+    return dp[W];
+}
+// Mochila ILIMITADA (cada objeto se puede usar varias veces): recorrer w de menor a mayor
+static long knapsackIlimitada(int W, int[] peso, long[] valor) {
+    long[] dp = new long[W + 1];
+    for (int i = 0; i < peso.length; i++)
+        for (int w = peso[i]; w <= W; w++)
+            dp[w] = Math.max(dp[w], dp[w - peso[i]] + valor[i]);
+    return dp[W];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: elegir objetos de mayor valor sin superar el peso máximo de una mochila.
+\begin{lstlisting}
+int[] peso = {2, 3, 4};
+long[] valor = {4, 5, 7};
+
+System.out.println(knapsack(5, peso, valor)); // 9 (objetos de peso 2 y 3)
+\end{lstlisting}
+
+\section{Longest Common Subsequence (LCS)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(|S| \cdot |T|)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(|S| \cdot |T|)$ \\
+Encuentra la subsecuencia común más larga entre dos strings $S$ y $T$.
+\begin{lstlisting}
+static int lcs(String S, String T) {
+    char[] s = S.toCharArray(), t = T.toCharArray();
+    int n = s.length, m = t.length;
+    int[][] dp = new int[n + 1][m + 1];
+    for (int i = 1; i <= n; i++)
+        for (int j = 1; j <= m; j++) {
+            if (s[i-1] == t[j-1]) dp[i][j] = dp[i-1][j-1] + 1;
+            else dp[i][j] = Math.max(dp[i-1][j], dp[i][j-1]);
+        }
+    return dp[n][m];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: medir cuánto contenido mantienen en común dos secuencias.
+\begin{lstlisting}
+System.out.println(lcs("ABCBDAB", "BDCABA")); // 4
+\end{lstlisting}
+
+\section{Longest Increasing Subsequence (LIS)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \log N)$ mediante búsqueda binaria de reemplazo. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Calcula la longitud de la subsecuencia estrictamente creciente más larga de un arreglo de tamaño $N$. Para \textbf{no decreciente}, cambiar la búsqueda por \texttt{upperBound}.
+\begin{lstlisting}
+static int lis(int[] a) {
+    int[] tails = new int[a.length];
+    int len = 0;
+    for (int x : a) {
+        int lo = 0, hi = len; // lower_bound manual sobre tails[0..len)
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (tails[mid] < x) lo = mid + 1; else hi = mid;
+        }
+        tails[lo] = x;
+        if (lo == len) len++;
+    }
+    return len;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la mayor secuencia de precios que crece estrictamente.
+\begin{lstlisting}
+int[] precios = {10, 5, 8, 12, 3, 15};
+System.out.println(lis(precios)); // 4 (5, 8, 12, 15)
+\end{lstlisting}
+
+\section{DP con Máscaras de Bits (Bitmask DP - TSP)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(2^N \cdot N^2)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(2^N \cdot N)$ \\
+Resuelve el Problema del Viajero (TSP) encontrando el ciclo hamiltoniano de coste mínimo en un grafo con $N \le 20$. El estado se representa combinando un bitmask y el nodo actual.
+\begin{lstlisting}
+static int nTsp;
+static int[][] distTsp;   // distTsp[u][v]
+static int[][] dpTsp;     // [1 << n][n], inicializar en -1
+static int tsp(int mask, int u) {
+    if (mask == (1 << nTsp) - 1) return distTsp[u][0];
+    if (dpTsp[mask][u] != -1) return dpTsp[mask][u];
+    int ans = INF;
+    for (int v = 0; v < nTsp; v++)
+        if ((mask & (1 << v)) == 0)
+            ans = Math.min(ans, distTsp[u][v] + tsp(mask | (1 << v), v));
+    return dpTsp[mask][u] = ans;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la ruta mínima que visita todas las ciudades y regresa al inicio.
+\begin{lstlisting}
+nTsp = 4;
+distTsp = new int[][]{{0,10,15,20},{10,0,35,25},{15,35,0,30},{20,25,30,0}};
+dpTsp = new int[1 << nTsp][nTsp];
+for (int[] fila : dpTsp) Arrays.fill(fila, -1);
+System.out.println(tsp(1, 0)); // 80, empieza en la ciudad 0
+\end{lstlisting}
+
+\section{DP en Árboles (Tree DP)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(V)$ (o $\mathcal{O}(V \log V)$ si se combinan estructuras auxiliares por nodo). \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(V)$ \\
+Patrón general para calcular información agregada en árboles mediante DFS post-order: primero se resuelven los hijos, luego se combina el resultado en el padre. El ejemplo calcula el conjunto independiente máximo ponderado. Versión \textbf{iterativa} (orden BFS invertido) para evitar stack overflow en Java.
+\begin{lstlisting}
+static long[] dpIncluye, dpExcluye;
+static void treeDp(int n, int raiz, ArrayList<Integer>[] adjTree, long[] pesoNodo) {
+    dpIncluye = new long[n + 1]; dpExcluye = new long[n + 1];
+    int[] padre = new int[n + 1], orden = new int[n];
+    int sz = 0;
+    padre[raiz] = -1; orden[sz++] = raiz;
+    for (int i = 0; i < sz; i++) {          // BFS: padres antes que hijos
+        int u = orden[i];
+        for (int v : adjTree[u]) if (v != padre[u]) { padre[v] = u; orden[sz++] = v; }
+    }
+    for (int i = sz - 1; i >= 0; i--) {     // recorrer al reves = hijos antes que padres
+        int u = orden[i];
+        dpIncluye[u] += pesoNodo[u];
+        if (padre[u] != -1) {
+            int p = padre[u];
+            dpIncluye[p] += dpExcluye[u]; // si tomo p, no puedo tomar a u
+            dpExcluye[p] += Math.max(dpIncluye[u], dpExcluye[u]);
+        }
+    }
+}
+// Respuesta final: max(dpIncluye[raiz], dpExcluye[raiz])
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: escoger un conjunto de empleados sin seleccionar simultáneamente a un jefe y su subordinado directo.
+\begin{lstlisting}
+treeDp(n, 1, adj, peso);
+System.out.println(Math.max(dpIncluye[1], dpExcluye[1]));
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Manipulación de Bits (Bitwise)}
+% =========================================================================
+\section{Operaciones Básicas y Trucos Fundamentales}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por operación \\
+Los operadores \texttt{\&} (AND), \texttt{|} (OR), \texttt{\^{}} (XOR), \texttt{\textasciitilde} (NOT), \texttt{<<}, \texttt{>>} (shift aritmético, conserva el signo) y \texttt{>>>} (shift lógico, rellena con 0; \textbf{exclusivo de Java}) trabajan sobre la representación binaria. \textbf{Ojo:} en Java las condiciones deben ser \texttt{boolean}: escribir \texttt{((x >> i) \& 1) == 1}, no \texttt{if (x >> i \& 1)}. Para \texttt{long} usar \texttt{1L << i}.
+\begin{lstlisting}
+int x = 0, i = 3;
+// Consultar el bit i (0-indexado desde el menos significativo)
+boolean bitI = ((x >> i) & 1) == 1;
+// Prender (set) el bit i
+x |= (1 << i);
+// Apagar (clear) el bit i
+x &= ~(1 << i);
+// Invertir (toggle) el bit i
+x ^= (1 << i);
+// Obtener el bit menos significativo prendido (lowest set bit)
+int lsb = x & (-x);               // o Integer.lowestOneBit(x)
+// Apagar el bit menos significativo prendido
+int sinLsb = x & (x - 1);
+// Verificar si x es potencia de 2 (y distinto de 0)
+boolean esPotencia2 = x > 0 && (x & (x - 1)) == 0;
+// Redondear hacia arriba a la siguiente potencia de 2
+static long siguientePotencia2(long n) {
+    long p = 1;
+    while (p < n) p <<= 1;
+    return p;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: representar permisos de usuario usando bits.
+\begin{lstlisting}
+int permisos = 0;
+permisos |= (1 << 2);                         // activar permiso 2
+boolean puedeEditar = ((permisos >> 2) & 1) == 1;
+\end{lstlisting}
+
+\section{Conteo de Bits (Popcount)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ con los métodos de \texttt{Integer}/\texttt{Long} (el JIT los compila a instrucciones nativas), $\mathcal{O}(\log N)$ con la versión manual. \\
+Estos son los equivalentes Java de los \texttt{\_\_builtin} de GCC; conviene memorizarlos.
+\begin{lstlisting}
+int x = 42;
+int cnt      = Integer.bitCount(x);              // bits en 1 (__builtin_popcount)
+int cntll    = Long.bitCount(42L);               // version long
+int trailing = Integer.numberOfTrailingZeros(x); // ceros al final (__builtin_ctz)
+int leading  = Integer.numberOfLeadingZeros(x);  // ceros al inicio (__builtin_clz)
+int highBit  = 31 - Integer.numberOfLeadingZeros(x); // indice del bit mas alto
+int highBitL = 63 - Long.numberOfLeadingZeros(42L);
+// Version manual
+static int popcountManual(int x) {
+    int cnt = 0;
+    while (x != 0) { cnt += x & 1; x >>>= 1; } // >>> para que termine con negativos
+    return cnt;
+}
+// Suma total de bits prendidos en todos los numeros de 1 a N
+static long sumaBits1aN(long n) {
+    long total = 0;
+    for (int bit = 0; (1L << bit) <= n; bit++) {
+        long ciclo = 1L << (bit + 1);
+        long completos = (n + 1) / ciclo;
+        total += completos * (1L << bit);
+        long resto = (n + 1) % ciclo;
+        total += Math.max(0L, resto - (1L << bit));
+    }
+    return total;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar cuántos permisos están activos en una máscara.
+\begin{lstlisting}
+int permisos = 42;                              // 101010
+System.out.println(Integer.bitCount(permisos)); // 3
+\end{lstlisting}
+
+\subsubsection{Tabla de Popcount para Todos los Números en [0, N]}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ para construir la tabla completa. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+A diferencia de \texttt{sumaBits1aN} (que da un único total acumulado), esta tabla guarda el \textbf{popcount individual} de cada número de $0$ a $N$, permitiendo consultas repetidas en $\mathcal{O}(1)$. Se construye con programación dinámica: el popcount de $i$ es igual al popcount de $i$ sin su bit menos significativo, más ese bit.
+\begin{lstlisting}
+// cnt[i] = cantidad de bits en 1 de i, para 0 <= i <= n
+static int[] popcountTable(int n) {
+    int[] cnt = new int[n + 1];
+    for (int i = 1; i <= n; i++) cnt[i] = cnt[i >> 1] + (i & 1);
+    return cnt;
+}
+// Variante equivalente usando i & (i-1) (apaga el lowest set bit)
+static int[] popcountTableV2(int n) {
+    int[] cnt = new int[n + 1];
+    for (int i = 1; i <= n; i++) cnt[i] = cnt[i & (i - 1)] + 1;
+    return cnt;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{popcountTable} sobre datos pequeños.
+\begin{lstlisting}
+int[] cnt = popcountTable(20);
+System.out.println(cnt[13]); // 3 (13 = 1101)
+\end{lstlisting}
+
+\section{Suma y Resta Binaria (Bit a Bit)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ \\
+Implementación manual de suma/resta usando solo operadores bitwise, útil para entender cómo el hardware realiza la operación. El truco clave: \texttt{a \^{} b} da la suma sin acarreo, y \texttt{(a \& b) << 1} da el acarreo a propagar.
+\begin{lstlisting}
+// Suma de dos enteros usando solo operadores bitwise
+static int sumaBitwise(int a, int b) {
+    while (b != 0) {
+        int carry = (a & b) << 1; // acarreo: bits donde ambos son 1, desplazado
+        a = a ^ b;                 // suma sin acarreo
+        b = carry;
+    }
+    return a;
+}
+// Resta usando complemento a dos: a - b = a + (~b + 1)
+static int restaBitwise(int a, int b) {
+    return sumaBitwise(a, sumaBitwise(~b, 1));
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: realizar una suma sin utilizar directamente el operador +.
+\begin{lstlisting}
+System.out.println(sumaBitwise(13, 29));  // 42
+System.out.println(restaBitwise(29, 13)); // 16
+\end{lstlisting}
+
+\section{Multiplicación Binaria (Russian Peasant / Egyptian Multiplication)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log N)$ \\
+Multiplica dos números usando solo sumas y desplazamientos de bits. Es clave para hacer \textbf{multiplicación modular segura} cuando $a \cdot b$ podría desbordar a \texttt{long} (módulos cercanos a $10^{18}$). Java no tiene \texttt{\_\_int128}: alternativas son esta función, \texttt{Math.multiplyHigh} (Java 9+) o \texttt{BigInteger}.
+\begin{lstlisting}
+// Multiplica a*b modulo 'mod' sin overflow (mod < 2^62 para que a+a no desborde)
+static long mulmodBinario(long a, long b, long mod) {
+    long result = 0;
+    a %= mod;
+    while (b > 0) {
+        if ((b & 1) == 1) result = (result + a) % mod;
+        a = (a + a) % mod;  // duplica a (equivalente a a << 1)
+        b >>= 1;
+    }
+    return result;
+}
+// Multiplicacion binaria simple sin modulo (solo shifts y sumas)
+static long multiplicarBinario(long a, long b) {
+    long result = 0;
+    while (b > 0) {
+        if ((b & 1) == 1) result += a;
+        a <<= 1;
+        b >>= 1;
+    }
+    return result;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: multiplicar bajo un módulo muy grande evitando un producto directo peligroso.
+\begin{lstlisting}
+System.out.println(mulmodBinario(123456789L, 987654321L, 1_000_000_000_000_000_003L));
+\end{lstlisting}
+
+\section{Enumeración de Submáscaras (Submask Enumeration)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(3^N)$ para enumerar todas las submáscaras de todas las máscaras de $N$ bits (no $\mathcal{O}(4^N)$, es una cota más ajustada por el número de pares (mask, submask)). \\
+Técnica clásica para recorrer todos los subconjuntos de un conjunto representado como bitmask, muy usada en DP sobre subconjuntos (\textit{SOS DP} - Sum over Subsets).
+\begin{lstlisting}
+// Recorre todas las submascaras de 'mask' (incluyendo la vacia y mask mismo)
+static void enumerarSubmascaras(int mask) {
+    for (int sub = mask; ; sub = (sub - 1) & mask) {
+        // procesar 'sub' aqui
+        if (sub == 0) break;
+    }
+}
+// SOS DP: para cada mascara, suma los valores de todas sus submascaras
+// dp[mask] empieza como el valor base de esa mascara exacta
+static void sosDp(long[] dp, int nBits) {
+    for (int bit = 0; bit < nBits; bit++)
+        for (int mask = 0; mask < (1 << nBits); mask++)
+            if ((mask & (1 << bit)) != 0) dp[mask] += dp[mask ^ (1 << bit)];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: probar todos los subconjuntos de un conjunto de habilidades representado por una máscara.
+\begin{lstlisting}
+int habilidades = 0b1011;
+
+for (int sub = habilidades; ; sub = (sub - 1) & habilidades) {
+    System.out.print(sub + " "); // 11 10 9 8 3 2 1 0
+    if (sub == 0) break;
+}
+\end{lstlisting}
+
+\section{Propiedades y Trucos con XOR}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ a $\mathcal{O}(N)$ según el truco \\
+XOR es asociativo, conmutativo y $x \oplus x = 0$, $x \oplus 0 = x$. Estas propiedades permiten resolver varios problemas clásicos sin memoria extra.
+\begin{lstlisting}
+// Encontrar el UNICO numero que no se repite, cuando todos los demas aparecen 2 veces
+static int unicoNoRepetido(int[] arr) {
+    int res = 0;
+    for (int x : arr) res ^= x;
+    return res;
+}
+// Intercambiar dos posiciones de un arreglo sin variable auxiliar
+// (en Java no hay referencias a int; cuidado: falla si i == j)
+static void swapXor(int[] a, int i, int j) {
+    if (i == j) return;
+    a[i] ^= a[j]; a[j] ^= a[i]; a[i] ^= a[j];
+}
+// Prefijos XOR: permite calcular XOR de cualquier rango [l, r] en O(1)
+static int[] prefixXor(int[] arr) {
+    int[] pre = new int[arr.length + 1];
+    for (int i = 0; i < arr.length; i++) pre[i+1] = pre[i] ^ arr[i];
+    return pre;
+}
+static int xorRango(int[] pre, int l, int r) { // 0-indexado, inclusivo
+    return pre[r+1] ^ pre[l];
+}
+// Encontrar los DOS unicos numeros que no se repiten (los demas aparecen 2 veces)
+static int[] dosUnicosNoRepetidos(int[] arr) {
+    int xorTotal = 0;
+    for (int x : arr) xorTotal ^= x;
+    int diffBit = xorTotal & (-xorTotal); // un bit donde los dos unicos difieren
+    int a = 0, b = 0;
+    for (int x : arr) {
+        if ((x & diffBit) != 0) a ^= x; else b ^= x;
+    }
+    return new int[]{a, b};
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el número que aparece una sola vez cuando todos los demás aparecen dos veces.
+\begin{lstlisting}
+int[] a = {4, 7, 2, 7, 4};
+System.out.println(unicoNoRepetido(a)); // 2
+\end{lstlisting}
+
+\section{\texttt{java.util.BitSet}: Uso y Conversión}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N/64)$ por operación bitwise completa (AND, OR, XOR) sobre todo el conjunto, gracias a que internamente usa un \texttt{long[]}. \\
+A diferencia de \texttt{std::bitset}, \texttt{BitSet} es de \textbf{tamaño dinámico} (crece solo) y sus operaciones son \textbf{in-place} (modifican el objeto). \textbf{No tiene shift}: para el truco de subset sum se usa un \texttt{long[]} manual (ver más abajo).
+\begin{lstlisting}
+import java.util.BitSet;
+BitSet b1 = new BitSet(32);             // todo en 0
+BitSet b2 = BitSet.valueOf(new long[]{42L}); // desde un long
+// Operaciones basicas
+b1.set(3);                   // prender el bit 3
+b1.set(5);                   // prender el bit 5
+b1.clear(3);                 // apagar el bit 3
+b1.flip(0);                  // invertir el bit 0
+boolean bit5 = b1.get(5);    // consultar el bit 5
+int cantidadPrendidos = b1.cardinality(); // popcount
+boolean noHayNinguno = b1.isEmpty();
+int primero = b1.nextSetBit(0);    // primer bit prendido (-1 si no hay)
+int libre = b1.nextClearBit(0);    // primer bit apagado
+// Recorrer todos los bits prendidos
+for (int i = b1.nextSetBit(0); i >= 0; i = b1.nextSetBit(i + 1)) { /* usar i */ }
+// Operaciones bitwise (modifican b3)
+BitSet b3 = (BitSet) b1.clone();
+b3.and(b2);  // b3 &= b2
+b3.or(b2);   // b3 |= b2
+b3.xor(b2);  // b3 ^= b2
+b3.andNot(b2); // b3 &= ~b2
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: representar un conjunto pequeño de opciones y hacer operaciones masivas sobre sus bits.
+\begin{lstlisting}
+BitSet permisos = new BitSet();
+permisos.set(1); permisos.set(4); permisos.set(5); permisos.set(7);
+
+System.out.println(permisos.cardinality()); // 4
+permisos.set(0);
+permisos.clear(4);
+System.out.println(permisos); // {0, 1, 5, 7}
+\end{lstlisting}
+
+\subsubsection{Conversión a String y a Entero}
+\begin{lstlisting}
+// String binario -> long -> BitSet
+String binStr = "10110010";
+long valor = Long.parseLong(binStr, 2);          // 178
+BitSet desdeString = BitSet.valueOf(new long[]{valor});
+// BitSet -> long (solo los primeros 64 bits)
+long[] palabras = desdeString.toLongArray();
+long num = (palabras.length == 0) ? 0 : palabras[0];
+// BitSet -> String binario de ancho fijo (bit mas alto a la izquierda)
+static String aBinario(BitSet b, int ancho) {
+    StringBuilder sb = new StringBuilder();
+    for (int i = ancho - 1; i >= 0; i--) sb.append(b.get(i) ? '1' : '0');
+    return sb.toString();
+}
+// Leer una fila de un mapa '.'/'#' a BitSet ('#' -> 1)
+String fila = "##..#.#.";
+BitSet desdeGrid = new BitSet();
+for (int i = 0; i < fila.length(); i++) if (fila.charAt(i) == '#') desdeGrid.set(i);
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Convierte entre texto binario, número y \texttt{BitSet}.
+\begin{lstlisting}
+BitSet b = BitSet.valueOf(new long[]{Long.parseLong("10110010", 2)});
+System.out.println(aBinario(b, 8)); // 10110010
+System.out.println(b.toLongArray()[0]); // 178
+\end{lstlisting}
+
+\section{Casos de Uso de Bitmasking}
+\textbf{Complejidad de Tiempo:} varía según el caso, pero comparte el patrón de representar un subconjunto o estado con los bits de un entero. \\
+Además del DP con bitmask ya visto (TSP), estos son los usos más frecuentes en competencia:
+\subsubsection{Representar Visitados / Subconjuntos en Grafos Pequeños}
+Cuando $N \leq 20$, un entero puede representar qué nodos ya se visitaron, permitiendo DP sobre subconjuntos como estado.
+\begin{lstlisting}
+// Contar caminos hamiltonianos que empiezan en el nodo 0, en un grafo de N nodos
+static long contarCaminosHamiltonianos(int N, boolean[][] adjM) {
+    long[][] dp = new long[1 << N][N]; // dp[mask][u] = caminos que visitan 'mask' y terminan en u
+    dp[1][0] = 1; // solo se visito el nodo 0
+    for (int mask = 1; mask < (1 << N); mask++)
+        for (int u = 0; u < N; u++) {
+            if ((mask & (1 << u)) == 0 || dp[mask][u] == 0) continue;
+            for (int v = 0; v < N; v++)
+                if (adjM[u][v] && (mask & (1 << v)) == 0)
+                    dp[mask | (1 << v)][v] += dp[mask][u];
+        }
+    long total = 0;
+    for (int u = 0; u < N; u++) total += dp[(1 << N) - 1][u];
+    return total;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar los recorridos que visitan todas las ciudades exactamente una vez.
+\begin{lstlisting}
+boolean[][] g = new boolean[3][3];
+g[0][1] = g[1][0] = g[1][2] = g[2][1] = g[0][2] = g[2][0] = true; // triangulo
+System.out.println(contarCaminosHamiltonianos(3, g)); // 2 (0-1-2 y 0-2-1)
+\end{lstlisting}
+
+\subsubsection{Problema de Asignación con Bitmask (Assignment Problem)}
+Asignar $N$ trabajadores a $N$ tareas minimizando el costo, cuando $N$ es pequeño ($\leq 20$). El bitmask representa qué tareas ya fueron asignadas. Versión bottom-up (sin recursión).
+\begin{lstlisting}
+// dp[mask] = costo minimo de asignar las tareas en 'mask' a los primeros popcount(mask) trabajadores
+static int asignacionOptima(int N, int[][] costo) {
+    int[] dp = new int[1 << N];
+    Arrays.fill(dp, Integer.MAX_VALUE);
+    dp[0] = 0;
+    for (int mask = 0; mask < (1 << N); mask++) {
+        if (dp[mask] == Integer.MAX_VALUE) continue;
+        int trabajador = Integer.bitCount(mask);
+        if (trabajador == N) continue;
+        for (int tarea = 0; tarea < N; tarea++)
+            if ((mask & (1 << tarea)) == 0) {
+                int nm = mask | (1 << tarea);
+                dp[nm] = Math.min(dp[nm], dp[mask] + costo[trabajador][tarea]);
+            }
+    }
+    return dp[(1 << N) - 1];
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{asignacionOptima} sobre datos pequeños.
+\begin{lstlisting}
+int[][] costo = {{9, 2, 7}, {6, 4, 3}, {5, 8, 1}};
+System.out.println(asignacionOptima(3, costo)); // 9 (2 + 6 + 1)
+\end{lstlisting}
+
+\subsubsection{Subset Sum Acelerado con Bitset Manual}
+Acelera el clásico DP de subset sum de $\mathcal{O}(N \cdot W)$ a $\mathcal{O}(N \cdot W / 64)$ representando el conjunto de sumas alcanzables como bits, donde el bit $i$ indica si la suma $i$ es alcanzable. Como \texttt{BitSet} no tiene shift, se implementa \texttt{dp |= dp << w} sobre un \texttt{long[]}.
+\begin{lstlisting}
+// Devuelve un long[] donde el bit s indica si la suma s es alcanzable (0 <= s <= maxW)
+static long[] subsetSumAlcanzable(int[] pesos, int maxW) {
+    int words = (maxW >> 6) + 1;
+    long[] dp = new long[words];
+    dp[0] = 1L; // suma 0 siempre es alcanzable (no eligiendo nada)
+    for (int w : pesos) {
+        int ws = w >> 6, bs = w & 63;
+        for (int i = words - 1; i >= ws; i--) { // de atras hacia adelante: dp |= dp << w
+            long val = dp[i - ws] << bs;
+            if (bs != 0 && i - ws - 1 >= 0) val |= dp[i - ws - 1] >>> (64 - bs);
+            dp[i] |= val;
+        }
+    }
+    return dp;
+}
+static boolean alcanzable(long[] dp, int s) { return ((dp[s >> 6] >>> (s & 63)) & 1L) == 1L; }
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{subsetSumAlcanzable} sobre datos pequeños.
+\begin{lstlisting}
+int[] pesos = {3, 5, 7};
+long[] dp = subsetSumAlcanzable(pesos, 100);
+System.out.println(alcanzable(dp, 8));  // true (3 + 5)
+System.out.println(alcanzable(dp, 11)); // false
+\end{lstlisting}
+
+\subsubsection{Contar Pares/Tripletas con Propiedades sobre Bits}
+Cuando se necesita saber, para cada máscara, cuántos elementos del arreglo tienen exactamente esos bits (o son submáscara/supermáscara de ella), se usa un arreglo indexado por máscara en vez de recorrer todo el arreglo cada vez.
+\begin{lstlisting}
+// cnt[mask] = cantidad de elementos del arreglo original iguales a 'mask'
+// Tras aplicar SOS DP, cnt[mask] pasa a significar
+// "cantidad de elementos que son SUBMASCARA de mask"
+static long[] contarPorMascara(int[] arr, int bits) {
+    long[] cnt = new long[1 << bits];
+    for (int x : arr) cnt[x]++;
+    for (int bit = 0; bit < bits; bit++)
+        for (int mask = 0; mask < (1 << bits); mask++)
+            if ((mask & (1 << bit)) != 0) cnt[mask] += cnt[mask ^ (1 << bit)];
+    return cnt;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar cuántos elementos son submáscara de una máscara dada.
+\begin{lstlisting}
+int[] arr = {1, 2, 3, 4, 5};
+long[] cnt = contarPorMascara(arr, 3);
+System.out.println(cnt[0b011]); // 3 (1, 2, 3 caben dentro de 011)
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Matemáticas Teóricas}
+% =========================================================================
+\section{MCD (Máximo Común Divisor) y MCM (Mínimo Común Múltiplo)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log(\min(a, b)))$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ en la versión iterativa. \\
+Implementación de GCD con el algoritmo de Euclides y cálculo directo de LCM basándose en la identidad $a \cdot b = \gcd(a, b) \cdot \text{lcm}(a, b)$. Java no trae \texttt{gcd} para primitivos (solo \texttt{BigInteger.gcd}).
+\begin{lstlisting}
+static long gcd(long a, long b) {
+    while (b != 0) { long t = a % b; a = b; b = t; }
+    return Math.abs(a);
+}
+static long lcm(long a, long b) {
+    if (a == 0 || b == 0) return 0;
+    return a / gcd(a, b) * b; // dividir primero evita el overflow
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: sincronizar dos eventos que se repiten cada a y b segundos.
+\begin{lstlisting}
+long a = 12, b = 18;
+
+System.out.println(gcd(a, b)); // 6
+System.out.println(lcm(a, b)); // 36
+\end{lstlisting}
+
+\section{Algoritmo de Euclides Extendido}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log(\min(a, b)))$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ (versión iterativa). \\
+Halla los coeficientes enteros $x, y$ de la identidad de Bézout para resolver la ecuación lineal $ax + by = \gcd(a, b)$, lo cual sirve también para hallar el inverso multiplicativo modular. Como Java no pasa primitivos por referencia, se devuelve un arreglo \texttt{\{g, x, y\}}.
+\begin{lstlisting}
+// Devuelve {g, x, y} con a*x + b*y = g = gcd(a, b)
+static long[] extgcd(long a, long b) {
+    long x0 = 1, y0 = 0, x1 = 0, y1 = 1;
+    while (b != 0) {
+        long q = a / b, t;
+        t = a - q * b; a = b; b = t;
+        t = x0 - q * x1; x0 = x1; x1 = t;
+        t = y0 - q * y1; y0 = y1; y1 = t;
+    }
+    return new long[]{a, x0, y0};
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el inverso modular de a cuando gcd(a,m)=1.
+\begin{lstlisting}
+long[] r = extgcd(3, 11);
+if (r[0] == 1) {
+    long inv = ((r[1] % 11) + 11) % 11;
+    System.out.println(inv); // 4, porque 3*4 = 12 = 1 (mod 11)
+}
+\end{lstlisting}
+
+\section{Criba de Eratóstenes (Sieve)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ (criba lineal) \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Marca todos los números primos hasta $N$. La variante mostrada además calcula el menor factor primo (\textit{smallest prime factor}) de cada número, lo cual permite factorizar cualquier valor en $\mathcal{O}(\log N)$.
+\begin{lstlisting}
+static final int MAXN = 1_000_006;
+static int[] spf = new int[MAXN]; // menor factor primo de cada numero
+static int[] primos = new int[80000]; static int numPrimos = 0; // pi(10^6) = 78498
+static void sieve() {
+    for (int i = 2; i < MAXN; i++) {
+        if (spf[i] == 0) { spf[i] = i; primos[numPrimos++] = i; }
+        for (int k = 0; k < numPrimos; k++) {
+            int p = primos[k];
+            if (p > spf[i] || (long) i * p >= MAXN) break;
+            spf[i * p] = p;
+        }
+    }
+}
+// Factoriza n usando el sieve precalculado
+static List<Integer> factorizar(int n) {
+    List<Integer> factores = new ArrayList<>();
+    while (n > 1) { factores.add(spf[n]); n /= spf[n]; }
+    return factores;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: precalcular primos y después factorizar muchos números rápidamente.
+\begin{lstlisting}
+sieve();
+System.out.println(factorizar(360)); // [2, 2, 2, 3, 3, 5]
+\end{lstlisting}
+
+\subsubsection{Criba Simple con \texttt{boolean[]}}
+\begin{lstlisting}
+static boolean[] cribaSimple(int n) { // esCompuesto[i] == false  ->  i es primo (i >= 2)
+    boolean[] esCompuesto = new boolean[n + 1];
+    for (int i = 2; (long) i * i <= n; i++)
+        if (!esCompuesto[i])
+            for (int j = i * i; j <= n; j += i) esCompuesto[j] = true;
+    return esCompuesto;
+}
+\end{lstlisting}
+
+\section{Exponenciación Rápida (Fast/Modular Power)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log E)$, donde $E$ es el exponente. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ (versión iterativa) \\
+Calcula $base^{exp} \bmod m$ eficientemente mediante exponenciación binaria, evitando el cálculo directo de potencias enormes. Válido mientras $m < 3 \cdot 10^9$ (para que el producto quepa en \texttt{long}).
+\begin{lstlisting}
+static long modpow(long base, long exp, long mod) {
+    long result = 1;
+    base %= mod;
+    if (base < 0) base += mod;
+    while (exp > 0) {
+        if ((exp & 1) == 1) result = result * base % mod;
+        base = base * base % mod;
+        exp >>= 1;
+    }
+    return result;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular una potencia enorme módulo MOD.
+\begin{lstlisting}
+System.out.println(modpow(2, 1_000_000_000L, 1_000_000_007L));
+\end{lstlisting}
+
+\section{Inverso Multiplicativo Modular}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log MOD)$ \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+Calcula el inverso de $a$ módulo $m$ (donde $m$ es primo) usando el Pequeño Teorema de Fermat: $a^{-1} \equiv a^{m-2} \pmod{m}$. Si $m$ no es primo, usar \texttt{extgcd}.
+\begin{lstlisting}
+static final long MOD = 1_000_000_007L; // debe ser primo
+static long invMod(long a) {
+    return modpow(a, MOD - 2, MOD);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: dividir bajo módulo primo usando el inverso modular.
+\begin{lstlisting}
+long inv = invMod(3);
+System.out.println(inv); // 333333336 para MOD = 1e9+7
+\end{lstlisting}
+
+\section{Combinatoria: Factoriales y nCr con Módulo}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N + \log MOD)$ para el precomputo, $\mathcal{O}(1)$ por consulta de $nCr$. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Precalcula factoriales y sus inversos modulares para responder consultas de combinatoria ($nCr$, $nPr$) en tiempo constante.
+\begin{lstlisting}
+static final int MAXF = 1_000_006;
+static long[] fact = new long[MAXF], invFact = new long[MAXF];
+static void precalcFactoriales() {
+    fact[0] = 1;
+    for (int i = 1; i < MAXF; i++) fact[i] = fact[i-1] * i % MOD;
+    invFact[MAXF - 1] = invMod(fact[MAXF - 1]);
+    for (int i = MAXF - 2; i >= 0; i--) invFact[i] = invFact[i+1] * (i+1) % MOD;
+}
+static long nCr(int n, int r) {
+    if (r < 0 || r > n) return 0;
+    return fact[n] * invFact[r] % MOD * invFact[n-r] % MOD;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar cuántas formas hay de elegir r personas de n.
+\begin{lstlisting}
+precalcFactoriales();
+System.out.println(nCr(10, 3)); // 120
+\end{lstlisting}
+
+\section{Test de Primalidad Miller-Rabin}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(k \log^3 N)$, donde $k$ es el número de rondas de testigos. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+Test de primalidad determinístico para \textbf{cualquier \texttt{long}} con los 12 primeros primos como testigos. Java no tiene \texttt{\_\_int128}, así que \texttt{mulmod} usa \texttt{BigInteger} solo cuando el producto puede desbordar. Atajo: \texttt{BigInteger.valueOf(n).isProbablePrime(30)}.
+\begin{lstlisting}
+import java.math.BigInteger;
+static long mulmod(long a, long b, long m) {
+    if (m < 3_000_000_000L) return a * b % m; // cabe en long
+    return BigInteger.valueOf(a).multiply(BigInteger.valueOf(b))
+                     .mod(BigInteger.valueOf(m)).longValue();
+}
+static long modpowBig(long base, long exp, long mod) {
+    long result = 1; base %= mod;
+    while (exp > 0) {
+        if ((exp & 1) == 1) result = mulmod(result, base, mod);
+        base = mulmod(base, base, mod);
+        exp >>= 1;
+    }
+    return result;
+}
+static boolean millerRabin(long n) {
+    if (n < 2) return false;
+    long[] testigos = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37};
+    for (long p : testigos) if (n % p == 0) return n == p;
+    long d = n - 1; int r = 0;
+    while (d % 2 == 0) { d /= 2; r++; }
+    for (long a : testigos) {
+        long x = modpowBig(a, d, n);
+        if (x == 1 || x == n - 1) continue;
+        boolean compuesto = true;
+        for (int i = 0; i < r - 1; i++) {
+            x = mulmod(x, x, n);
+            if (x == n - 1) { compuesto = false; break; }
+        }
+        if (compuesto) return false;
+    }
+    return true;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comprobar rápidamente si un número grande es primo.
+\begin{lstlisting}
+long n = 1_000_000_007L;
+System.out.println(millerRabin(n) ? "Primo" : "Compuesto");
+\end{lstlisting}
+
+\section{Teorema Chino del Resto (CRT) --- Implementación}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(K \log M)$, donde $K$ es la cantidad de congruencias. \\
+Resuelve el sistema $x \equiv r_i \pmod{m_i}$ combinando las congruencias de dos en dos con Euclides extendido. Funciona incluso si los $m_i$ NO son coprimos entre sí, siempre que el sistema sea consistente. (Si el \texttt{lcm} final supera $\sim 3 \cdot 10^9$, usar \texttt{mulmod}.)
+\begin{lstlisting}
+// Combina x = r1 (mod m1) y x = r2 (mod m2) -> {r, lcm(m1,m2)}, o null si es inconsistente
+static long[] crtCombinar(long r1, long m1, long r2, long m2) {
+    long[] e = extgcd(m1, m2);
+    long g = e[0], x = e[1];
+    if ((r2 - r1) % g != 0) return null; // sin solucion
+    long lcm = m1 / g * m2;
+    long modulo = m2 / g;
+    long despl = ((r2 - r1) / g % modulo * (x % modulo) % modulo + modulo) % modulo;
+    long r = (r1 + m1 * despl) % lcm;
+    if (r < 0) r += lcm;
+    return new long[]{r, lcm};
+}
+// Resuelve el sistema completo dado por arreglos paralelos r[] y m[] -> {x, M} o null
+static long[] crt(long[] r, long[] m) {
+    long[] acc = {0, 1};
+    for (int i = 0; i < r.length; i++) {
+        acc = crtCombinar(acc[0], acc[1], r[i], m[i]);
+        if (acc == null) return null;
+    }
+    return acc;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar un número que cumpla simultáneamente varios restos.
+\begin{lstlisting}
+long[] res = crt(new long[]{2, 3}, new long[]{3, 5});
+if (res != null) System.out.println(res[0] + " mod " + res[1]); // 8 mod 15
+\end{lstlisting}
+
+\section{Función de Möbius}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ para precalcular todos los valores hasta $N$ (criba lineal). \\
+Usada en técnicas de inclusión-exclusión sobre divisores, como contar pares coprimos.
+\begin{lstlisting}
+static final int MAXM = 1_000_006;
+static int[] mu = new int[MAXM];
+static void calcularMobius() {
+    int[] spfLocal = new int[MAXM];
+    int[] primosLocal = new int[MAXM / 2]; int np = 0;
+    mu[1] = 1;
+    for (int i = 2; i < MAXM; i++) {
+        if (spfLocal[i] == 0) { spfLocal[i] = i; primosLocal[np++] = i; mu[i] = -1; }
+        for (int k = 0; k < np; k++) {
+            int p = primosLocal[k];
+            if (p > spfLocal[i] || (long) i * p >= MAXM) break;
+            spfLocal[i * p] = p;
+            mu[i * p] = (p == spfLocal[i]) ? 0 : -mu[i];
+        }
+    }
+}
+// mu(n) = 0 si n tiene un factor primo al cuadrado
+// mu(n) = (-1)^k si n es producto de k primos distintos
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: precalcular mu(n) para técnicas de inclusión-exclusión sobre divisores.
+\begin{lstlisting}
+calcularMobius();
+System.out.println(mu[6]); // 1, porque 6 = 2 * 3
+\end{lstlisting}
+
+\section{Fórmula de Legendre (Exponente de un Primo en $N!$)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(\log_p N)$ \\
+Calcula cuántas veces divide el primo $p$ a $N!$, sin calcular el factorial directamente. Útil para saber si $N!$ es divisible por algo, o para contar ceros finales ($p = 5$).
+\begin{lstlisting}
+// Exponente de p en la factorizacion prima de n!
+static long legendreExponente(long n, long p) {
+    long cnt = 0;
+    while (n > 0) { n /= p; cnt += n; }
+    return cnt;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: saber cuántas veces aparece el factor 2 dentro de 100!.
+\begin{lstlisting}
+System.out.println(legendreExponente(100, 2)); // 97
+System.out.println(legendreExponente(100, 5)); // 24 ceros al final de 100!
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Geometría Computacional}
+% =========================================================================
+\section{Primitivas Básicas: Punto, Producto Cruz y Punto}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por operación \\
+Operaciones fundamentales sobre puntos 2D. El producto cruz determina la orientación relativa de tres puntos (giro izquierda/derecha/colineal). Si las coordenadas son enteras, usar \texttt{long} en vez de \texttt{double} para evitar errores de precisión.
+\begin{lstlisting}
+static final double EPS = 1e-9;
+static class Point {
+    double x, y;
+    Point(double x, double y) { this.x = x; this.y = y; }
+    Point sub(Point o) { return new Point(x - o.x, y - o.y); }
+    Point add(Point o) { return new Point(x + o.x, y + o.y); }
+    Point mul(double k) { return new Point(x * k, y * k); }
+    public String toString() { return "(" + x + ", " + y + ")"; }
+}
+// Producto cruz de (O->A) x (O->B). Positivo: giro antihorario (izquierda)
+static double cross(Point O, Point A, Point B) {
+    return (A.x - O.x) * (B.y - O.y) - (A.y - O.y) * (B.x - O.x);
+}
+static double dot(Point O, Point A, Point B) {
+    return (A.x - O.x) * (B.x - O.x) + (A.y - O.y) * (B.y - O.y);
+}
+static double dist(Point A, Point B) {
+    return Math.hypot(A.x - B.x, A.y - B.y);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: saber si tres puntos forman un giro a la izquierda o a la derecha.
+\begin{lstlisting}
+Point A = new Point(0, 0), B = new Point(2, 0), C = new Point(1, 3);
+
+double area2 = cross(A, B, C); // 6.0
+// area2 > 0: C esta a la izquierda de A->B
+\end{lstlisting}
+
+\section{Envolvente Convexa (Convex Hull - Andrew Monotone Chain)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \log N)$, dominado por el ordenamiento de puntos. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Calcula el polígono convexo más pequeño que contiene a todos los puntos dados, construyendo la cadena inferior y superior por separado. Devuelve los vértices en sentido antihorario sin puntos colineales.
+\begin{lstlisting}
+static List<Point> convexHull(List<Point> input) {
+    List<Point> pts = new ArrayList<>(input);
+    int n = pts.size(), k = 0;
+    if (n < 3) return pts;
+    pts.sort((a, b) -> a.x != b.x ? Double.compare(a.x, b.x) : Double.compare(a.y, b.y));
+    Point[] hull = new Point[2 * n];
+    // Cadena inferior
+    for (int i = 0; i < n; i++) {
+        while (k >= 2 && cross(hull[k-2], hull[k-1], pts.get(i)) <= 0) k--;
+        hull[k++] = pts.get(i);
+    }
+    // Cadena superior
+    for (int i = n - 2, t = k + 1; i >= 0; i--) {
+        while (k >= t && cross(hull[k-2], hull[k-1], pts.get(i)) <= 0) k--;
+        hull[k++] = pts.get(i);
+    }
+    return new ArrayList<>(Arrays.asList(hull).subList(0, k - 1));
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar el contorno exterior de un conjunto de puntos GPS.
+\begin{lstlisting}
+List<Point> puntos = List.of(new Point(0,0), new Point(2,0), new Point(1,1),
+                             new Point(0,2), new Point(2,2));
+List<Point> borde = convexHull(puntos);
+System.out.println(borde); // 4 esquinas; (1,1) queda fuera
+\end{lstlisting}
+
+\section{Área y Punto Dentro de Polígono}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N)$ para ambas operaciones. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(1)$ \\
+El área se calcula con la fórmula del \textit{shoelace}. La pertenencia de un punto se determina con el algoritmo de \textit{ray casting}, contando cuántas veces un rayo horizontal cruza los bordes del polígono.
+\begin{lstlisting}
+static double polyArea(List<Point> poly) {
+    double area = 0;
+    int n = poly.size();
+    for (int i = 0; i < n; i++) {
+        Point a = poly.get(i), b = poly.get((i + 1) % n);
+        area += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(area) / 2.0;
+}
+static boolean pointInPolygon(Point p, List<Point> poly) {
+    int n = poly.size();
+    boolean dentro = false;
+    for (int i = 0, j = n - 1; i < n; j = i++) {
+        Point pi = poly.get(i), pj = poly.get(j);
+        boolean cond = ((pi.y > p.y) != (pj.y > p.y)) &&
+            (p.x < (pj.x - pi.x) * (p.y - pi.y) / (pj.y - pi.y) + pi.x);
+        if (cond) dentro = !dentro;
+    }
+    return dentro;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular el área de una parcela y comprobar si una coordenada cae dentro.
+\begin{lstlisting}
+List<Point> parcela = List.of(new Point(0,0), new Point(4,0), new Point(4,3), new Point(0,3));
+
+System.out.println(polyArea(parcela));                       // 12.0
+System.out.println(pointInPolygon(new Point(2, 1), parcela)); // true
+\end{lstlisting}
+
+\section{Intersección de Segmentos}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Determina si dos segmentos de recta se intersectan, cubriendo tanto el caso general (usando orientaciones/producto cruz) como los casos especiales colineales.
+\begin{lstlisting}
+static int orientation(Point p, Point q, Point r) {
+    double val = cross(p, q, r);
+    if (Math.abs(val) < EPS) return 0; // colineales
+    return (val > 0) ? 1 : 2;          // 1: antihorario, 2: horario
+}
+static boolean onSegment(Point p, Point q, Point r) { // q sobre el segmento p-r?
+    return q.x <= Math.max(p.x, r.x) && q.x >= Math.min(p.x, r.x) &&
+           q.y <= Math.max(p.y, r.y) && q.y >= Math.min(p.y, r.y);
+}
+static boolean segmentsIntersect(Point p1, Point q1, Point p2, Point q2) {
+    int o1 = orientation(p1, q1, p2), o2 = orientation(p1, q1, q2);
+    int o3 = orientation(p2, q2, p1), o4 = orientation(p2, q2, q1);
+    if (o1 != o2 && o3 != o4) return true; // caso general
+    if (o1 == 0 && onSegment(p1, p2, q1)) return true;
+    if (o2 == 0 && onSegment(p1, q2, q1)) return true;
+    if (o3 == 0 && onSegment(p2, p1, q2)) return true;
+    if (o4 == 0 && onSegment(p2, q1, q2)) return true;
+    return false;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comprobar si dos carreteras se cruzan.
+\begin{lstlisting}
+Point a = new Point(0,0), b = new Point(4,4);
+Point c = new Point(0,4), d = new Point(4,0);
+
+System.out.println(segmentsIntersect(a, b, c, d)); // true
+\end{lstlisting}
+
+\section{Punto de Intersección de Dos Rectas}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Calcula el punto exacto donde se cruzan dos rectas (no segmentos) definidas cada una por dos puntos. Si las rectas son paralelas, el determinante da cero y no hay solución única.
+\begin{lstlisting}
+// Retorna el punto de interseccion, o null si son paralelas o coincidentes
+static Point lineIntersection(Point p1, Point p2, Point p3, Point p4) {
+    double a1 = p2.y - p1.y, b1 = p1.x - p2.x;
+    double c1 = a1 * p1.x + b1 * p1.y;
+    double a2 = p4.y - p3.y, b2 = p3.x - p4.x;
+    double c2 = a2 * p3.x + b2 * p3.y;
+    double det = a1 * b2 - a2 * b1;
+    if (Math.abs(det) < EPS) return null;
+    return new Point((b2 * c1 - b1 * c2) / det, (a1 * c2 - a2 * c1) / det);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar exactamente dónde se cruzan dos trayectorias.
+\begin{lstlisting}
+Point out = lineIntersection(new Point(0,0), new Point(4,4),
+                             new Point(0,4), new Point(4,0));
+if (out != null) System.out.println(out.x + " " + out.y); // 2.0 2.0
+\end{lstlisting}
+
+\section{Distancia Punto-Recta y Punto-Segmento}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+La distancia a la \textbf{recta} usa la proyección normal (magnitud del producto cruz normalizada). La distancia al \textbf{segmento} requiere primero verificar si la proyección cae dentro del segmento; si no, la distancia mínima es hacia uno de sus extremos.
+\begin{lstlisting}
+static double distPointLine(Point p, Point A, Point B) {
+    return Math.abs(cross(A, B, p)) / dist(A, B);
+}
+static double distPointSegment(Point p, Point A, Point B) {
+    if (A.x == B.x && A.y == B.y) return dist(p, A); // segmento degenerado
+    double len2 = (B.x - A.x) * (B.x - A.x) + (B.y - A.y) * (B.y - A.y);
+    double t = dot(A, B, p) / len2;     // parametro de proyeccion
+    if (t < 0) return dist(p, A);        // la proyeccion cae antes de A
+    if (t > 1) return dist(p, B);        // la proyeccion cae despues de B
+    Point proj = new Point(A.x + t * (B.x - A.x), A.y + t * (B.y - A.y));
+    return dist(p, proj);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular qué tan cerca está una persona de una carretera.
+\begin{lstlisting}
+Point persona = new Point(2, 3);
+Point A = new Point(0, 0), B = new Point(5, 0);
+
+System.out.println(distPointLine(persona, A, B));    // 3.0
+System.out.println(distPointSegment(persona, A, B)); // 3.0
+\end{lstlisting}
+
+\section{Círculos: Pertenencia e Intersección}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Verifica si un punto está dentro de un círculo y calcula los (hasta 2) puntos de intersección entre dos circunferencias, usando la distancia entre centros para descartar los casos sin solución (muy separados o uno contenido en el otro).
+\begin{lstlisting}
+static class Circle {
+    Point c; double r;
+    Circle(Point c, double r) { this.c = c; this.r = r; }
+}
+static boolean pointInCircle(Point p, Circle circ) {
+    return dist(p, circ.c) <= circ.r + EPS;
+}
+// Retorna 0, 1 o 2 puntos de interseccion entre dos circunferencias
+static List<Point> circleCircleIntersection(Circle c1, Circle c2) {
+    List<Point> res = new ArrayList<>();
+    double d = dist(c1.c, c2.c);
+    if (d > c1.r + c2.r + EPS || d < Math.abs(c1.r - c2.r) - EPS || d < EPS)
+        return res; // sin interseccion (muy lejos, uno dentro del otro, o concentricos)
+    double a = (c1.r*c1.r - c2.r*c2.r + d*d) / (2*d);
+    double h2 = c1.r*c1.r - a*a;
+    double h = (h2 > 0) ? Math.sqrt(h2) : 0;
+    double ux = (c2.c.x - c1.c.x) / d, uy = (c2.c.y - c1.c.y) / d;
+    Point p2 = new Point(c1.c.x + a * ux, c1.c.y + a * uy);
+    res.add(new Point(p2.x - uy * h, p2.y + ux * h));
+    if (h > EPS) res.add(new Point(p2.x + uy * h, p2.y - ux * h)); // si no, tangentes
+    return res;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: comprobar si una ubicación está dentro de una zona de cobertura y si dos coberturas se intersectan.
+\begin{lstlisting}
+Circle a = new Circle(new Point(0, 0), 5);
+Circle b = new Circle(new Point(6, 0), 4);
+
+System.out.println(pointInCircle(new Point(3, 0), a)); // true
+List<Point> cortes = circleCircleIntersection(a, b);   // 2 puntos
+\end{lstlisting}
+
+\section{Par de Puntos Más Cercano (Closest Pair)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \log N)$ mediante divide y vencerás. \\
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+Encuentra la distancia mínima entre dos puntos de un conjunto. Divide el conjunto ordenado por $x$ en dos mitades, resuelve recursivamente y combina revisando solo una franja estrecha alrededor de la línea divisoria. Al salir de cada llamada el subarreglo queda ordenado por $y$ (merge sort integrado).
+\begin{lstlisting}
+static double dist2(Point a, Point b) {
+    double dx = a.x - b.x, dy = a.y - b.y;
+    return dx * dx + dy * dy;
+}
+static double closestPairRec(Point[] pts, Point[] tmp, int l, int r) { // [l, r)
+    if (r - l <= 3) {
+        double best2 = Double.MAX_VALUE;
+        for (int i = l; i < r; i++)
+            for (int j = i + 1; j < r; j++)
+                best2 = Math.min(best2, dist2(pts[i], pts[j]));
+        Arrays.sort(pts, l, r, (a, b) -> Double.compare(a.y, b.y));
+        return best2;
+    }
+    int mid = (l + r) / 2;
+    double midX = pts[mid].x;
+    double d2 = Math.min(closestPairRec(pts, tmp, l, mid), closestPairRec(pts, tmp, mid, r));
+
+    // Merge por y de las dos mitades (ya ordenadas por y)
+    int i = l, j = mid, k = l;
+    while (i < mid && j < r) tmp[k++] = (pts[i].y <= pts[j].y) ? pts[i++] : pts[j++];
+    while (i < mid) tmp[k++] = pts[i++];
+    while (j < r) tmp[k++] = pts[j++];
+    System.arraycopy(tmp, l, pts, l, r - l);
+
+    // Franja alrededor de midX
+    int sz = 0;
+    for (int t = l; t < r; t++) {
+        double dx = pts[t].x - midX;
+        if (dx * dx < d2) tmp[sz++] = pts[t];
+    }
+    for (int a = 0; a < sz; a++)
+        for (int b = a + 1; b < sz; b++) {
+            double dy = tmp[b].y - tmp[a].y;
+            if (dy * dy >= d2) break;
+            d2 = Math.min(d2, dist2(tmp[a], tmp[b]));
+        }
+    return d2;
+}
+static double closestPair(List<Point> input) {
+    Point[] pts = input.toArray(new Point[0]);
+    Arrays.sort(pts, (a, b) -> a.x != b.x ? Double.compare(a.x, b.x) : Double.compare(a.y, b.y));
+    return Math.sqrt(closestPairRec(pts, new Point[pts.length], 0, pts.length));
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar las dos antenas más cercanas entre muchas antenas.
+\begin{lstlisting}
+List<Point> antenas = List.of(new Point(0,0), new Point(10,10),
+                              new Point(1,1), new Point(20,3));
+System.out.println(closestPair(antenas)); // 1.4142... (entre (0,0) y (1,1))
+\end{lstlisting}
+
+\section{Rotating Calipers: Diámetro de un Conjunto de Puntos}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \log N)$ (dominado por el cálculo del convex hull; el barrido de calipers en sí es $\mathcal{O}(N)$). \\
+Calcula la distancia máxima entre dos puntos del conjunto. Se apoya en que el par más lejano siempre son dos vértices del \textit{convex hull}, y recorre pares de "puntas" opuestas girando alrededor del polígono.
+\begin{lstlisting}
+static double polyDiameter(List<Point> pts) {
+    List<Point> hull = convexHull(pts); // definido en la seccion de Convex Hull
+    int n = hull.size();
+    if (n == 1) return 0;
+    if (n == 2) return dist(hull.get(0), hull.get(1));
+    double best = 0;
+    int j = 1;
+    for (int i = 0; i < n; i++) {
+        int ni = (i + 1) % n;
+        while (Math.abs(cross(hull.get(i), hull.get(ni), hull.get((j + 1) % n))) >
+               Math.abs(cross(hull.get(i), hull.get(ni), hull.get(j))))
+            j = (j + 1) % n;
+        best = Math.max(best, Math.max(dist(hull.get(i), hull.get(j)),
+                                       dist(hull.get(ni), hull.get(j))));
+    }
+    return best;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: encontrar la máxima distancia entre dos puntos de una ciudad.
+\begin{lstlisting}
+List<Point> puntos = List.of(new Point(0,0), new Point(4,0), new Point(4,3), new Point(0,3));
+System.out.println(polyDiameter(puntos)); // 5.0
+\end{lstlisting}
+
+\section{Ordenamiento Angular (Radial Sort) y Convexidad}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(N \log N)$ para el ordenamiento; $\mathcal{O}(N)$ para verificar convexidad. \\
+Ordenar puntos por ángulo alrededor de un pivote es la base de algoritmos como Graham Scan. También se muestra cómo verificar si un polígono ya dado es convexo revisando que todos los giros consecutivos tengan el mismo signo.
+\begin{lstlisting}
+// Ordena 'pts' por angulo polar alrededor de 'pivot' (sin usar atan2, mas preciso)
+// Empieza en el angulo 0 (eje +x) y avanza en sentido antihorario
+static void sortByAngle(List<Point> pts, Point pivot) {
+    pts.sort((a, b) -> {
+        boolean halfA = (a.y > pivot.y) || (a.y == pivot.y && a.x > pivot.x);
+        boolean halfB = (b.y > pivot.y) || (b.y == pivot.y && b.x > pivot.x);
+        if (halfA != halfB) return halfA ? -1 : 1; // mitad superior primero
+        double c = cross(pivot, a, b);
+        if (Math.abs(c) > EPS) return c > 0 ? -1 : 1;
+        return Double.compare(dist(pivot, a), dist(pivot, b)); // desempate: mas cercano primero
+    });
+}
+static boolean isConvexPolygon(List<Point> poly) {
+    int n = poly.size();
+    if (n < 3) return false;
+    boolean gotPositive = false, gotNegative = false;
+    for (int i = 0; i < n; i++) {
+        double c = cross(poly.get(i), poly.get((i+1) % n), poly.get((i+2) % n));
+        if (c > EPS) gotPositive = true;
+        if (c < -EPS) gotNegative = true;
+        if (gotPositive && gotNegative) return false; // cambia de signo: no convexo
+    }
+    return true;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: ordenar puntos alrededor de una antena para procesarlos en sentido angular.
+\begin{lstlisting}
+Point centro = new Point(0, 0);
+List<Point> puntos = new ArrayList<>(List.of(
+    new Point(0,-1), new Point(-1,0), new Point(1,0), new Point(0,1)));
+
+sortByAngle(puntos, centro);           // (1,0) (0,1) (-1,0) (0,-1)
+System.out.println(isConvexPolygon(puntos)); // true
+\end{lstlisting}
+
+\section{Interpolación de Hermite (Cúbica)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por evaluación de punto. \\
+Construye una curva suave que pasa \textbf{exactamente} por un conjunto de puntos dados, especificando además la tangente (dirección/velocidad) en cada uno. A diferencia de interpolar con un polinomio único (que oscila mucho con muchos puntos, fenómeno de Runge), Hermite trabaja \textit{tramo por tramo} entre puntos consecutivos, garantizando continuidad de posición y primera derivada.
+\begin{lstlisting}
+// Funciones base de Hermite cubico (Point definido en la seccion de Primitivas)
+static double h00(double t) { return 2*t*t*t - 3*t*t + 1; }
+static double h10(double t) { return t*t*t - 2*t*t + t; }
+static double h01(double t) { return -2*t*t*t + 3*t*t; }
+static double h11(double t) { return t*t*t - t*t; }
+// Evalua el punto en t in [0,1] entre p0 y p1, dadas las tangentes m0 y m1
+static Point hermiteInterp(Point p0, Point m0, Point p1, Point m1, double t) {
+    double H00 = h00(t), H10 = h10(t), H01 = h01(t), H11 = h11(t);
+    return new Point(
+        H00*p0.x + H10*m0.x + H01*p1.x + H11*m1.x,
+        H00*p0.y + H10*m0.y + H01*p1.y + H11*m1.y
+    );
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: generar una posición suave entre dos puntos con velocidades inicial y final conocidas.
+\begin{lstlisting}
+Point p0 = new Point(0, 0), p1 = new Point(10, 5);
+Point m0 = new Point(5, 0), m1 = new Point(5, 5);
+
+Point p = hermiteInterp(p0, m0, p1, m1, 0.5);
+\end{lstlisting}
+
+\subsubsection{Catmull-Rom: Tangentes Automáticas}
+Cuando no se dan tangentes explícitas, \textbf{Catmull-Rom} las calcula automáticamente a partir de los puntos vecinos, produciendo una curva suave que pasa por todos los puntos dados sin necesidad de configurar nada más.
+\begin{lstlisting}
+// Genera tangentes automaticas: tangente_i = (p_{i+1} - p_{i-1}) / 2
+static Point[] catmullRomTangents(Point[] pts) {
+    int n = pts.length;
+    Point[] tan = new Point[n];
+    for (int i = 0; i < n; i++) {
+        Point prev = (i == 0) ? pts[i] : pts[i-1];
+        Point next = (i == n-1) ? pts[i] : pts[i+1];
+        tan[i] = new Point((next.x - prev.x) / 2.0, (next.y - prev.y) / 2.0);
+    }
+    return tan;
+}
+// Evalua un punto en la curva Catmull-Rom completa, con u en el rango [0, n-1]
+// (u = 2.3 significa "30% del camino entre el punto 2 y el punto 3")
+static Point catmullRomEval(Point[] pts, Point[] tan, double u) {
+    int i = Math.min((int) u, pts.length - 2);
+    double t = u - i;
+    return hermiteInterp(pts[i], tan[i], pts[i+1], tan[i+1], t);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo directo de uso de \texttt{catmullRomTangents} sobre datos pequeños.
+\begin{lstlisting}
+Point[] pts = {new Point(0, 0), new Point(2, 2), new Point(4, 0)};
+Point[] tan = catmullRomTangents(pts);
+System.out.println(tan[1]);                          // (2.0, 0.0)
+System.out.println(catmullRomEval(pts, tan, 1.0));   // (2.0, 2.0)
+\end{lstlisting}
+
+\section{Spline Cúbico Natural}
+\textbf{Complejidad de Tiempo:}
+\begin{itemize}
+    \item \textbf{Construcción:} $\mathcal{O}(N)$ (resuelve un sistema tridiagonal)
+    \item \textbf{Evaluación:} $\mathcal{O}(\log N)$ usando búsqueda binaria para ubicar el tramo (ver capítulo de \textit{Lower Bound y Upper Bound})
+\end{itemize}
+\textbf{Complejidad de Espacio:} $\mathcal{O}(N)$ \\
+A diferencia de Hermite (que requiere tangentes dadas o estimadas), el spline cúbico natural resuelve un sistema de ecuaciones para que la curva tenga \textbf{segunda derivada continua} en todos los puntos, y además fuerza segunda derivada $= 0$ en los extremos (condición "natural"). Requiere que los puntos $x_i$ estén \textbf{ordenados y sean distintos}.
+\begin{lstlisting}
+static class CubicSpline {
+    double[] x, a, b, c, d;
+    int n;
+    // xs debe estar ordenado estrictamente creciente (al menos 2 puntos)
+    CubicSpline(double[] xs, double[] ys) {
+        n = xs.length - 1;
+        x = xs.clone(); a = ys.clone();
+        b = new double[n + 1]; c = new double[n + 1]; d = new double[n + 1];
+        double[] h = new double[n], alpha = new double[n + 1];
+        for (int i = 0; i < n; i++) h[i] = x[i+1] - x[i];
+        for (int i = 1; i < n; i++)
+            alpha[i] = 3.0*(a[i+1]-a[i])/h[i] - 3.0*(a[i]-a[i-1])/h[i-1];
+        // Resuelve el sistema tridiagonal para los coeficientes 'c'
+        double[] l = new double[n + 1], mu = new double[n + 1], z = new double[n + 1];
+        l[0] = 1;
+        for (int i = 1; i < n; i++) {
+            l[i] = 2*(x[i+1] - x[i-1]) - h[i-1]*mu[i-1];
+            mu[i] = h[i] / l[i];
+            z[i] = (alpha[i] - h[i-1]*z[i-1]) / l[i];
+        }
+        c[n] = 0;
+        for (int j = n - 1; j >= 0; j--) {
+            c[j] = z[j] - mu[j]*c[j+1];
+            b[j] = (a[j+1]-a[j])/h[j] - h[j]*(c[j+1] + 2*c[j])/3.0;
+            d[j] = (c[j+1] - c[j]) / (3.0*h[j]);
+        }
+    }
+    // Evalua el spline en xq (busqueda binaria del tramo correspondiente)
+    double eval(double xq) {
+        int lo = 0, hi = x.length; // upper_bound(x, xq)
+        while (lo < hi) { int m = (lo + hi) >>> 1; if (x[m] <= xq) lo = m + 1; else hi = m; }
+        int i = Math.max(0, Math.min(lo - 1, n - 1));
+        double dx = xq - x[i];
+        return a[i] + b[i]*dx + c[i]*dx*dx + d[i]*dx*dx*dx; // a + b*dx + c*dx^2 + d*dx^3
+    }
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: interpolar suavemente una serie de mediciones sin forzar cambios bruscos de pendiente.
+\begin{lstlisting}
+double[] xs = {0, 1, 2, 3, 4};
+double[] ys = {0, 1, 0, 1, 0};
+CubicSpline spline = new CubicSpline(xs, ys);
+
+double estimado = spline.eval(2.5);
+System.out.println(spline.eval(1.0)); // 1.0 (pasa exactamente por los puntos)
+\end{lstlisting}
+
+% =========================================================================
+\chapter{Fórmulas Matemáticas Esenciales (Implementadas)}
+% =========================================================================
+Referencia rápida de fórmulas que aparecen con frecuencia en el planteamiento de problemas, ya traducidas a código Java listo para copiar y adaptar.
+
+% -------------------------------------------------------------------------
+\section{Sumas y Series}
+% -------------------------------------------------------------------------
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ para todas las funciones de esta sección (fórmulas cerradas, sin iterar). \textbf{Cuidado} con el overflow de \texttt{long} para $n \gtrsim 10^6$ en cuadrados/cubos.
+\begin{lstlisting}
+// Suma de los primeros n naturales: 1+2+...+n = n(n+1)/2
+static long sumaNaturales(long n) { return n * (n + 1) / 2; }
+
+// Suma de los primeros n numeros impares: 1+3+5+...+(2n-1) = n^2
+static long sumaImpares(long n) { return n * n; }
+
+// Suma de cuadrados: 1^2+2^2+...+n^2 = n(n+1)(2n+1)/6
+static long sumaCuadrados(long n) { return n * (n + 1) * (2 * n + 1) / 6; }
+
+// Suma de cubos: 1^3+2^3+...+n^3 = (n(n+1)/2)^2
+static long sumaCubos(long n) { long s = sumaNaturales(n); return s * s; }
+
+// Suma de una progresion aritmetica con n terminos, primer termino a1, razon d
+static long sumaProgresionAritmetica(long a1, long d, long n) {
+    long an = a1 + (n - 1) * d; // ultimo termino
+    return n * (a1 + an) / 2;
+}
+
+// Suma de una progresion geometrica finita: a1 + a1*r + ... + a1*r^(n-1)
+// (usar modpow/invMod si se necesita modulo)
+static double sumaGeometrica(double a1, double r, long n) {
+    if (r == 1) return a1 * n;
+    return a1 * (Math.pow(r, n) - 1) / (r - 1);
+}
+
+// Suma geometrica infinita, |r| < 1
+static double sumaGeometricaInfinita(double a1, double r) {
+    return a1 / (1 - r);
+}
+
+// Aproximacion de la serie armonica: 1 + 1/2 + ... + 1/n ~ ln(n) + gamma
+// Util para estimar complejidad O(n log n) de cribas/divisores
+static final double EULER_MASCHERONI = 0.5772156649;
+static double serieArmonicaAprox(long n) {
+    return Math.log((double) n) + EULER_MASCHERONI;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular una suma hasta N sin recorrer todos los números.
+\begin{lstlisting}
+long n = 1_000_000;
+System.out.println(sumaNaturales(n)); // 500000500000
+System.out.println(sumaImpares(n));   // 1000000000000
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Combinatoria}
+% -------------------------------------------------------------------------
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ con \texttt{nCr} precalculado (ver \texttt{fact}/\texttt{invFact} en el capítulo de Matemáticas Teóricas); $\mathcal{O}(N)$ para Catalan/derangements si se calculan en tabla.
+\begin{lstlisting}
+// Permutaciones sin repeticion: P(n,r) = n! / (n-r)!
+static long nPr(int n, int r) {
+    if (r < 0 || r > n) return 0;
+    return fact[n] * invFact[n - r] % MOD;
+}
+// Combinaciones: ya definido como nCr(n, r) en Matematicas Teoricas
+
+// Total de subconjuntos de un conjunto de n elementos: 2^n
+static long totalSubconjuntos(int n) { return modpow(2, n, MOD); }
+
+// Combinaciones con repeticion (multiconjuntos de tamano r tomados de n tipos)
+static long combinacionesConRepeticion(int n, int r) { return nCr(n + r - 1, r); }
+
+// Permutaciones con repeticion: n! / (n1! * n2! * ... * nk!)
+static long permutacionesConRepeticion(int n, int[] grupos) {
+    long res = fact[n];
+    for (int ni : grupos) res = res * invFact[ni] % MOD;
+    return res;
+}
+
+// Identidad de Vandermonde: C(m+n, r) = sum_{k=0}^{r} C(m,k)*C(n,r-k)
+static long vandermonde(int m, int n, int r) {
+    long res = 0;
+    for (int k = 0; k <= r; k++) res = (res + nCr(m, k) * nCr(n, r - k)) % MOD;
+    return res;
+}
+
+// Identidad del palo de hockey: sum_{i=r}^{n} C(i, r) = C(n+1, r+1)
+static long hockeyStick(int n, int r) { return nCr(n + 1, r + 1); }
+
+// Derangements (permutaciones sin puntos fijos):
+// D_n = (n-1) * (D_{n-1} + D_{n-2}), D_0 = 1, D_1 = 0
+static long[] tablaDerangements(int n) {
+    long[] D = new long[Math.max(2, n + 1)];
+    D[0] = 1; D[1] = 0;
+    for (int i = 2; i <= n; i++)
+        D[i] = (long) (i - 1) * ((D[i-1] + D[i-2]) % MOD) % MOD;
+    return D;
+}
+
+// Numeros de Catalan: C_i = C_{i-1} * (4i-2) / (i+1)   (requiere i + 1 < MOD)
+static long[] tablaCatalan(int n) {
+    long[] C = new long[n + 1];
+    C[0] = 1;
+    for (int i = 1; i <= n; i++)
+        C[i] = C[i - 1] * (4L * i - 2) % MOD * invMod(i + 1) % MOD;
+    return C;
+}
+// Version O(1) por consulta usando factoriales precalculados:
+static long catalanDirecto(int n) {
+    return (nCr(2 * n, n) - nCr(2 * n, n + 1) + MOD) % MOD;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: contar permutaciones y combinaciones usando factoriales precalculados.
+\begin{lstlisting}
+precalcFactoriales();
+
+System.out.println(nPr(10, 3));        // 720
+System.out.println(nCr(10, 3));        // 120
+System.out.println(catalanDirecto(5)); // 42
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Geometría}
+% -------------------------------------------------------------------------
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por fórmula (ver también el capítulo de Geometría Computacional para \texttt{Point}, \texttt{cross}, \texttt{dist}, convex hull, etc.). Todas las funciones trigonométricas de \texttt{Math} trabajan en \textbf{radianes} (\texttt{Math.toRadians} / \texttt{Math.toDegrees}).
+\begin{lstlisting}
+// Area de triangulo con formula de Heron (lados a, b, c)
+static double areaTrianguloHeron(double a, double b, double c) {
+    double s = (a + b + c) / 2.0;
+    return Math.sqrt(s * (s - a) * (s - b) * (s - c));
+}
+
+// Area de triangulo por coordenadas (shoelace de 3 puntos)
+static double areaTrianguloCoords(double x1, double y1, double x2, double y2, double x3, double y3) {
+    return Math.abs(x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2)) / 2.0;
+}
+
+// Area de trapecio (bases b1, b2, altura h)
+static double areaTrapecio(double b1, double b2, double h) { return (b1 + b2) * h / 2.0; }
+
+// Area de poligono regular de n lados de longitud l
+static double areaPoligonoRegular(int n, double l) {
+    return (n * l * l) / (4.0 * Math.tan(Math.PI / n));
+}
+
+// Teorema de Pitagoras
+static double hipotenusa(double a, double b) { return Math.hypot(a, b); }
+static double cateto(double hip, double otro) { return Math.sqrt(hip*hip - otro*otro); }
+
+// Ley de cosenos: c^2 = a^2 + b^2 - 2ab*cos(C), con C en radianes
+static double leyCosenos(double a, double b, double anguloCRad) {
+    return Math.sqrt(a*a + b*b - 2*a*b*Math.cos(anguloCRad));
+}
+// Despejar el angulo C conocidos los 3 lados (clamp para evitar NaN por precision)
+static double anguloDesdeLados(double a, double b, double c) {
+    double v = (a*a + b*b - c*c) / (2*a*b);
+    return Math.acos(Math.max(-1.0, Math.min(1.0, v))); // en radianes
+}
+
+// Ley de senos: a/sin(A) = b/sin(B) = c/sin(C)
+static double leySenosLado(double ladoConocido, double angOpuestoConocidoRad, double angOpuestoBuscadoRad) {
+    return ladoConocido * Math.sin(angOpuestoBuscadoRad) / Math.sin(angOpuestoConocidoRad);
+}
+
+// Distancia entre dos puntos
+static double distancia2d(double x1, double y1, double x2, double y2) {
+    return Math.hypot(x2 - x1, y2 - y1);
+}
+
+// Circulo: perimetro y area
+static double circuloPerimetro(double r) { return 2.0 * Math.PI * r; }
+static double circuloArea(double r) { return Math.PI * r * r; }
+
+// Esfera: volumen y area superficial
+static double esferaVolumen(double r) { return (4.0/3.0) * Math.PI * r * r * r; }
+static double esferaArea(double r) { return 4.0 * Math.PI * r * r; }
+
+// Cilindro: volumen y area total (2 tapas + lateral)
+static double cilindroVolumen(double r, double h) { return Math.PI * r * r * h; }
+static double cilindroAreaTotal(double r, double h) { return 2*Math.PI*r*h + 2*Math.PI*r*r; }
+
+// Cono: volumen y area lateral (g = generatriz = sqrt(r^2 + h^2))
+static double conoVolumen(double r, double h) { return (Math.PI * r * r * h) / 3.0; }
+static double conoAreaLateral(double r, double h) { return Math.PI * r * Math.hypot(r, h); }
+
+// Teorema de Pick: Area = I + B/2 - 1
+// I = puntos enteros interiores, B = puntos enteros en el borde
+static double pickArea(long puntosInteriores, long puntosBorde) {
+    return puntosInteriores + puntosBorde / 2.0 - 1.0;
+}
+// Puntos enteros estrictamente entre dos vertices enteros (para calcular B)
+static long puntosEnterosEnSegmento(long x1, long y1, long x2, long y2) {
+    return gcd(Math.abs(x2 - x1), Math.abs(y2 - y1)) - 1;
+}
+// Dado el area (ej. por shoelace) y el borde B, despejar los puntos interiores I
+static long pickPuntosInteriores(double area, long puntosBorde) {
+    return Math.round(area - puntosBorde / 2.0 + 1.0);
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular el área de un triángulo a partir de sus lados o coordenadas.
+\begin{lstlisting}
+System.out.println(areaTrianguloHeron(3, 4, 5));               // 6.0
+System.out.println(areaTrianguloCoords(0, 0, 4, 0, 0, 3));     // 6.0
+System.out.println(Math.toDegrees(anguloDesdeLados(3, 4, 5))); // 90.0
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Probabilidad y Recurrencias}
+% -------------------------------------------------------------------------
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ para las fórmulas puntuales; $\mathcal{O}(\log n)$ para Fibonacci vía exponenciación de matrices.
+\begin{lstlisting}
+// Esperanza de la suma: E[X+Y] = E[X] + E[Y] (SIEMPRE se cumple, sin importar independencia)
+static double esperanzaSuma(double[] esperanzasIndividuales) {
+    double total = 0;
+    for (double e : esperanzasIndividuales) total += e;
+    return total;
+}
+
+// Varianza: Var(X) = E[X^2] - (E[X])^2
+static double varianza(double[] valores, double[] probabilidades) {
+    double EX = 0, EX2 = 0;
+    for (int i = 0; i < valores.length; i++) {
+        EX  += valores[i] * probabilidades[i];
+        EX2 += valores[i] * valores[i] * probabilidades[i];
+    }
+    return EX2 - EX * EX;
+}
+
+// Teorema de Bayes: P(A|B) = P(B|A) * P(A) / P(B)
+static double bayes(double pBdadoA, double pA, double pB) {
+    return (pBdadoA * pA) / pB;
+}
+
+// Probabilidad total: P(A) = sum_i P(A|Bi) * P(Bi)
+static double probabilidadTotal(double[] pAdadoB, double[] pB) {
+    double res = 0;
+    for (int i = 0; i < pAdadoB.length; i++) res += pAdadoB[i] * pB[i];
+    return res;
+}
+
+// Inclusion-exclusion general para n conjuntos: interseccion(mask) devuelve
+// |interseccion de los conjuntos en mask|. Signo (-1)^(|S|+1)
+static long inclusionExclusion(int n, java.util.function.IntToLongFunction interseccion) {
+    long total = 0;
+    for (int mask = 1; mask < (1 << n); mask++) {
+        long inter = interseccion.applyAsLong(mask);
+        total += (Integer.bitCount(mask) % 2 == 1) ? inter : -inter;
+    }
+    return total;
+}
+// Caso base con 2 conjuntos: |A U B| = |A| + |B| - |A n B|
+static long unionDosConjuntos(long tamA, long tamB, long tamInterseccion) {
+    return tamA + tamB - tamInterseccion;
+}
+
+// Fibonacci: formula cerrada (Binet) -- ojo con precision para n > 70, mejor usar matrices
+static double fibonacciBinet(int n) {
+    final double phi = (1.0 + Math.sqrt(5.0)) / 2.0;
+    final double psi = (1.0 - Math.sqrt(5.0)) / 2.0;
+    return Math.round((Math.pow(phi, n) - Math.pow(psi, n)) / Math.sqrt(5.0));
+}
+
+// Fibonacci mod M en O(log n) via exponenciacion de matrices 2x2
+// [[F(n+1), F(n)], [F(n), F(n-1)]] = [[1,1],[1,0]]^n
+static long[][] matmul(long[][] X, long[][] Y, long mod) {
+    int n = X.length, m = Y[0].length, k = Y.length;
+    long[][] Z = new long[n][m];
+    for (int i = 0; i < n; i++)
+        for (int t = 0; t < k; t++) {
+            if (X[i][t] == 0) continue;
+            for (int j = 0; j < m; j++) Z[i][j] = (Z[i][j] + X[i][t] * Y[t][j]) % mod;
+        }
+    return Z;
+}
+static long[][] matpow(long[][] base, long e, long mod) { // matriz cuadrada
+    int n = base.length;
+    long[][] result = new long[n][n];
+    for (int i = 0; i < n; i++) result[i][i] = 1; // identidad
+    while (e > 0) {
+        if ((e & 1) == 1) result = matmul(result, base, mod);
+        base = matmul(base, base, mod);
+        e >>= 1;
+    }
+    return result;
+}
+static long fibonacciMatriz(long n, long mod) {
+    if (n == 0) return 0;
+    return matpow(new long[][]{{1, 1}, {1, 0}}, n, mod)[0][1]; // F(n) en [0][1]
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: calcular la esperanza y varianza de un dado justo, y Fibonacci gigante.
+\begin{lstlisting}
+double[] valores = {1, 2, 3, 4, 5, 6};
+double[] probs = {1/6.0, 1/6.0, 1/6.0, 1/6.0, 1/6.0, 1/6.0};
+System.out.println(esperanzaSuma(new double[]{3.5, 3.5})); // 7.0 (dos dados)
+System.out.println(varianza(valores, probs));              // 2.9166...
+System.out.println(fibonacciMatriz(1_000_000_000_000L, MOD));
+\end{lstlisting}
+
+
+% -------------------------------------------------------------------------
+\section{Teorema Maestro (guía de referencia, no se codea)}
+% -------------------------------------------------------------------------
+Para recurrencias tipo $T(n) = a \cdot T(n/b) + f(n)$ con $f(n) = \mathcal{O}(n^d)$, esto no se implementa (es una herramienta de análisis en papel), pero conviene tenerlo a mano para estimar la complejidad de un divide y vencerás antes de programarlo:
+\begin{lstlisting}
+// Guia rapida (comparar d contra log_b(a)):
+//   d <  log_b(a)  ->  T(n) = O(n^(log_b a))
+//   d == log_b(a)  ->  T(n) = O(n^d * log n)
+//   d >  log_b(a)  ->  T(n) = O(n^d)
+// Ejemplo: Merge Sort -> T(n) = 2T(n/2) + O(n)  =>  a=2, b=2, d=1, log_2(2)=1 => O(n log n)
+// Ejemplo: Karatsuba  -> T(n) = 3T(n/2) + O(n)  =>  a=3, b=2, d=1, log_2(3)=1.58 => O(n^1.58)
+static double logB(double a, double b) { return Math.log(a) / Math.log(b); }
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+// Binary search: T(n) = T(n/2) + O(1) -> a=1, b=2, d=0
+System.out.println(logB(1, 2)); // 0.0 == d  ->  O(log n)
+\end{lstlisting}
+
+\subsubsection{Operaciones por Segundo (Estimación de TLE)}
+Java es aproximadamente 1.5--3 veces más lento que C++ en concurso; usar estas cotas como guía conservadora (1 s).
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{2.3cm}|p{4.1cm}|}
+\hline
+\textbf{$N$ máximo} & \textbf{Complejidad aceptable} \\
+\hline
+$\leq 10$--$11$ & $\mathcal{O}(N!)$ \\
+\hline
+$\leq 20$ & $\mathcal{O}(2^N \cdot N)$ \\
+\hline
+$\leq 400$ & $\mathcal{O}(N^3)$ \\
+\hline
+$\leq 5000$ & $\mathcal{O}(N^2)$ \\
+\hline
+$\leq 10^6$ & $\mathcal{O}(N \log N)$ \\
+\hline
+$\leq 10^8$ & $\mathcal{O}(N)$ (con arreglos primitivos) \\
+\hline
+$> 10^9$ & $\mathcal{O}(\log N)$ o $\mathcal{O}(1)$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\chapter{Casos de Estudio: Problemas Resueltos}
+% =========================================================================
+\section{Matrioshka}
+Cada línea contiene una secuencia de enteros: un negativo $-k$ abre una muñeca de tamaño $k$ y el positivo $k$ la cierra. La suma de los tamaños de las muñecas contenidas \textbf{directamente} debe ser estrictamente menor al tamaño de la que las contiene. Se usa una pila de tamaños abiertos y otra con la suma de los hijos de cada uno.
+\begin{lstlisting}
+import java.util.*;
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        PrintWriter out = new PrintWriter(new BufferedWriter(new OutputStreamWriter(System.out)));
+        String linea;
+        while ((linea = br.readLine()) != null) {
+            StringTokenizer st = new StringTokenizer(linea);
+            if (!st.hasMoreTokens()) continue; // ignorar lineas vacias
+            ArrayDeque<Integer> mat = new ArrayDeque<>();
+            ArrayDeque<Integer> sumCajas = new ArrayDeque<>();
+            boolean rot = false;
+            while (st.hasMoreTokens() && !rot) {
+                int c = Integer.parseInt(st.nextToken());
+                if (c < 0) {
+                    mat.push(-c);
+                    sumCajas.push(0);
+                } else {
+                    if (mat.isEmpty() || mat.peek() != c) { rot = true; break; }
+                    mat.pop();
+                    int hijos = sumCajas.pop();
+                    if (hijos >= c) { rot = true; break; }
+                    if (!sumCajas.isEmpty()) sumCajas.push(sumCajas.pop() + c);
+                }
+            }
+            if (!mat.isEmpty()) rot = true;
+            out.println(rot ? ":-( Try again." : ":-) Matrioshka!");
+        }
+        out.flush();
+    }
+}
+\end{lstlisting}
+\textbf{Nota:} \texttt{mat.peek() != c} compara un \texttt{Integer} con un \texttt{int}, así que Java desempaqueta y la comparación es correcta. Si ambos lados fueran \texttt{Integer}, habría que usar \texttt{.equals()}.
+\subsubsection*{Ejemplo de uso}
+Ejemplo: entrada y salida esperada del problema completo.
+\begin{lstlisting}
+// Entrada:
+// -9 -7 -2 2 -3 -2 -1 1 2 3 7 9
+// -9 -7 -2 2 -3 -1 -2 2 1 3 7 9
+// -9 -7 -2 2 -3 -1 -2 3 2 1 7 9
+// Salida:
+// :-) Matrioshka!
+// :-( Try again.
+// :-( Try again.
+\end{lstlisting}
+
+
+% =========================================================================
+
+\end{document}
