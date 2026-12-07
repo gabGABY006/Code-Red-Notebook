@@ -534,6 +534,425 @@ System.out.println(Arrays.toString(arr)); // [5, 3, 8]
 String unido = String.join(" ", List.of("a", "b", "c")); // "a b c"
 \end{lstlisting}
 
+% =========================================================================
+% CAPÍTULO: FECHAS Y TIEMPOS (java.time)
+% =========================================================================
+\chapter{Fechas y Tiempos (java.time)}
+Problemas de calendario, horarios, duraciones y zonas horarias. Todos los objetos de \texttt{java.time} son \textbf{inmutables}: \texttt{fecha.plusDays(5)} devuelve un objeto nuevo que hay que guardar. Disponible desde Java 8; los métodos \texttt{toXxxPart()} y \texttt{datesUntil} requieren Java 9+.
+\begin{lstlisting}
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
+import java.time.temporal.TemporalAdjusters;
+import java.util.Locale;
+\end{lstlisting}
+
+\section{Referencia Rápida de Clases}
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{2.4cm}|p{4.0cm}|}
+\hline
+\textbf{Clase} & \textbf{Para qué sirve} \\
+\hline
+\texttt{LocalDate} & Fecha sin hora (2026-10-15) \\
+\hline
+\texttt{LocalTime} & Hora sin fecha (08:30:00) \\
+\hline
+\texttt{LocalDateTime} & Fecha y hora juntas \\
+\hline
+\texttt{ZonedDateTime} & Fecha y hora con zona horaria \\
+\hline
+\texttt{Period} & Diferencia en años, meses y días \\
+\hline
+\texttt{Duration} & Diferencia en horas, minutos y segundos \\
+\hline
+\texttt{ChronoUnit} & Diferencia total en una sola unidad (DAYS, HOURS...) \\
+\hline
+\texttt{DateTimeFormatter} & Convertir entre texto y fecha/hora \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Crear, Sumar y Restar}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ por operación. \\
+Se crean con \texttt{of(...)} (valor fijo), \texttt{now()} (reloj del sistema, \textbf{no usar en jueces}: la respuesta cambiaría según el día) o \texttt{parse(...)}. Los métodos \texttt{plusXxx}/\texttt{minusXxx} manejan solos el cambio de mes, año y bisiestos.
+\begin{lstlisting}
+LocalDate fechaBase = LocalDate.of(2026, 10, 15);
+LocalDate enQuinceDias = fechaBase.plusDays(15);   // 2026-10-30
+LocalDate haceDosMeses = fechaBase.minusMonths(2); // 2026-08-15
+LocalDate otra = fechaBase.plusWeeks(1).plusYears(1);
+
+LocalTime hora = LocalTime.of(14, 30);
+LocalTime despues = hora.plusHours(3).plusMinutes(45); // 18:15
+
+LocalDateTime dt = LocalDateTime.of(2026, 12, 25, 18, 30);
+LocalDate soloFecha = dt.toLocalDate();
+LocalTime soloHora = dt.toLocalTime();
+// Cambiar un campo puntual
+LocalDate mismoDiaOtroAnio = fechaBase.withYear(2030);
+// Fin de mes: plusMonths ajusta al ultimo dia valido
+System.out.println(LocalDate.of(2026, 1, 31).plusMonths(1)); // 2026-02-28
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: fecha y hora actuales (solo para pruebas locales).
+\begin{lstlisting}
+System.out.println("Fecha actual: " + LocalDate.now()); // ej. 2026-12-07
+System.out.println("Hora actual: " + LocalTime.now());  // ej. 10:15:32.481
+\end{lstlisting}
+
+\section{Consultas sobre una Fecha}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Día de la semana, día del año, bisiesto, días del mes y comparaciones. \texttt{getDayOfWeek().getValue()} devuelve 1 = lunes \dots{} 7 = domingo.
+\begin{lstlisting}
+LocalDate navidad = LocalDate.of(2026, 12, 25);
+System.out.println(navidad.getDayOfWeek());            // FRIDAY
+System.out.println(navidad.getDayOfWeek().getValue()); // 5
+System.out.println(navidad.getDayOfYear());            // 359
+System.out.println(navidad.lengthOfYear());            // 365
+
+LocalDate feb = LocalDate.of(2028, 2, 1);
+System.out.println(feb.isLeapYear());     // true
+System.out.println(feb.lengthOfMonth());  // 29
+System.out.println(Year.isLeap(2026));    // false (sin crear la fecha)
+
+LocalDate f1 = LocalDate.of(2026, 3, 10), f2 = LocalDate.of(2026, 11, 20);
+System.out.println(f1.isBefore(f2)); // true
+System.out.println(f1.isAfter(f2));  // false
+System.out.println(f1.isEqual(f2));  // false
+System.out.println(f1.compareTo(f2) < 0); // true (sirve para ordenar)
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: ordenar eventos por fecha (las clases de \texttt{java.time} son \texttt{Comparable}).
+\begin{lstlisting}
+List<LocalDate> eventos = new ArrayList<>(List.of(
+    LocalDate.of(2026, 12, 25), LocalDate.of(2026, 3, 10), LocalDate.of(2026, 7, 4)));
+Collections.sort(eventos);
+System.out.println(eventos); // [2026-03-10, 2026-07-04, 2026-12-25]
+\end{lstlisting}
+
+\section{Diferencias: Period, Duration y ChronoUnit}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+\begin{itemize}
+    \item \texttt{Period.between(d1, d2)}: años, meses y días \textbf{por separado} (edad exacta). Solo con \texttt{LocalDate}.
+    \item \texttt{Duration.between(t1, t2)}: horas, minutos, segundos. Con \texttt{LocalTime} o \texttt{LocalDateTime}; con dos \texttt{LocalDate} \textbf{lanza excepción}.
+    \item \texttt{ChronoUnit.X.between(a, b)}: el \textbf{total} en una sola unidad (redondeado hacia abajo). Negativo si \texttt{b} es anterior a \texttt{a}.
+\end{itemize}
+\begin{lstlisting}
+// Edad exacta
+LocalDate nacimiento = LocalDate.of(1995, 5, 12);
+LocalDate hoy = LocalDate.of(2026, 12, 7);
+Period edad = Period.between(nacimiento, hoy);
+System.out.println(edad.getYears() + " anios, " + edad.getMonths() + " meses y "
+                   + edad.getDays() + " dias"); // 31 anios, 6 meses y 25 dias
+
+// Total de dias y semanas completas
+LocalDate ini = LocalDate.of(2026, 1, 1), fin = LocalDate.of(2026, 12, 25);
+System.out.println(ChronoUnit.DAYS.between(ini, fin));  // 358
+System.out.println(ChronoUnit.WEEKS.between(ini, fin)); // 51
+// Period daria "11 meses y 24 dias" para el mismo rango
+
+// Diferencia entre dos horas
+Duration duracion = Duration.between(LocalTime.of(8, 30), LocalTime.of(17, 45, 30));
+long h = duracion.toHours();             // 9
+long m = duracion.toMinutes() % 60;      // 15  (Java 9+: toMinutesPart())
+long s = duracion.getSeconds() % 60;     // 30  (Java 9+: toSecondsPart())
+System.out.println(duracion.toMinutes()); // 555 minutos en total
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: tiempo transcurrido entre dos fecha-hora, desglosado.
+\begin{lstlisting}
+Duration d = Duration.between(LocalDateTime.of(2026, 12, 7, 8, 0),
+                              LocalDateTime.of(2026, 12, 10, 17, 30));
+System.out.println(d.toDays() + " dias, " + d.toHoursPart() + " horas, "
+                   + d.toMinutesPart() + " minutos"); // 3 dias, 9 horas, 30 minutos
+System.out.println("Total en horas: " + d.toHours());  // 81
+\end{lstlisting}
+
+\section{Formateo y Parseo (DateTimeFormatter)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(L)$, con $L$ la longitud del texto. \\
+\texttt{parse(texto, formato)} convierte texto en fecha; \texttt{fecha.format(formato)} hace lo contrario. Sin formato, \texttt{parse} espera ISO (\texttt{yyyy-MM-dd}, \texttt{HH:mm:ss}, \texttt{yyyy-MM-ddTHH:mm}).
+
+\begin{center}
+\scriptsize
+\begin{tabular}{|p{1.4cm}|p{5.0cm}|}
+\hline
+\textbf{Patrón} & \textbf{Significado} \\
+\hline
+\texttt{yyyy} / \texttt{yy} & Año (2026 / 26) \\
+\hline
+\texttt{MM} / \texttt{MMM} / \texttt{MMMM} & Mes: 12 / dic / diciembre (con \texttt{Locale} es) \\
+\hline
+\texttt{dd} / \texttt{d} & Día del mes con / sin cero a la izquierda \\
+\hline
+\texttt{EEE} / \texttt{EEEE} & Día de la semana: lun / lunes \\
+\hline
+\texttt{HH} / \texttt{hh} & Hora 0--23 / 1--12 (usar con \texttt{a} = a.\,m./p.\,m.) \\
+\hline
+\texttt{mm} / \texttt{ss} & Minutos / segundos \\
+\hline
+\texttt{'texto'} & Texto literal entre comillas simples \\
+\hline
+\end{tabular}
+\end{center}
+\textbf{Cuidado:} \texttt{MM} es mes y \texttt{mm} es minutos.
+\begin{lstlisting}
+DateTimeFormatter entrada = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+LocalDate fecha = LocalDate.parse("25/12/2026", entrada);
+System.out.println(fecha);                                             // 2026-12-25
+System.out.println(fecha.format(DateTimeFormatter.ofPattern("MM-dd-yyyy"))); // 12-25-2026
+
+LocalTime t = LocalTime.of(7, 5, 9);
+System.out.println(t.format(DateTimeFormatter.ofPattern("HH:mm:ss"))); // 07:05:09
+
+LocalDateTime cena = LocalDateTime.of(2026, 12, 25, 18, 30);
+System.out.println(cena.format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"))); // 25/12/2026 18:30
+
+// Validar si un texto es una fecha valida
+static boolean fechaValida(String s, DateTimeFormatter f) {
+    try { LocalDate.parse(s, f); return true; }
+    catch (java.time.format.DateTimeParseException e) { return false; }
+}
+\end{lstlisting}
+\textbf{Ojo con la validación:} con \texttt{yyyy}, el parseo por defecto ajusta fechas como 30/02 a 28/02 en vez de rechazarlas. Para rechazarlas usar \texttt{uuuu} y \texttt{.withResolverStyle(ResolverStyle.STRICT)}.
+\subsubsection*{Ejemplo de uso}
+Ejemplo: parsear el inicio de una clase, sumar 90 minutos y mostrarlo en español.
+\begin{lstlisting}
+DateTimeFormatter in = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+DateTimeFormatter es = DateTimeFormatter.ofPattern(
+        "EEEE d 'de' MMMM 'de' yyyy, HH:mm", Locale.forLanguageTag("es-CO"));
+
+LocalDateTime inicio = LocalDateTime.parse("07/12/2026 15:45", in);
+System.out.println(inicio.plusMinutes(90).format(es));
+// lunes 7 de diciembre de 2026, 17:15
+\end{lstlisting}
+
+\section{Ajustadores de Fecha (TemporalAdjusters)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Saltos a fechas "relativas": primer/último día del mes o del año, próximo lunes, primer viernes del mes, etc.
+\begin{lstlisting}
+LocalDate f = LocalDate.of(2026, 10, 15);
+f.with(TemporalAdjusters.firstDayOfMonth());   // 2026-10-01
+f.with(TemporalAdjusters.lastDayOfMonth());    // 2026-10-31
+f.with(TemporalAdjusters.firstDayOfNextMonth());
+f.with(TemporalAdjusters.lastDayOfYear());     // 2026-12-31
+f.with(TemporalAdjusters.next(DayOfWeek.MONDAY));          // estrictamente despues
+f.with(TemporalAdjusters.nextOrSame(DayOfWeek.MONDAY));    // incluye f si ya es lunes
+f.with(TemporalAdjusters.previous(DayOfWeek.FRIDAY));
+f.with(TemporalAdjusters.firstInMonth(DayOfWeek.MONDAY));  // primer lunes del mes
+f.with(TemporalAdjusters.lastInMonth(DayOfWeek.FRIDAY));   // ultimo viernes del mes
+f.with(TemporalAdjusters.dayOfWeekInMonth(3, DayOfWeek.THURSDAY)); // tercer jueves
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: primer lunes de diciembre de 2026.
+\begin{lstlisting}
+LocalDate g = LocalDate.of(2026, 12, 15);
+System.out.println(g.with(TemporalAdjusters.firstInMonth(DayOfWeek.MONDAY))); // 2026-12-07
+\end{lstlisting}
+
+\section{Tiempos: Segundos, HH:MM:SS y Medianoche}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+\texttt{LocalTime} \textbf{da la vuelta} al pasar las 24:00 (23:15 + 150 min = 01:45). Para sumar tiempos que superan un día (ej. 24:02:03) usar \texttt{Duration} o aritmética entera, no \texttt{LocalTime}.
+\begin{lstlisting}
+// Segundos -> HH:MM:SS con aritmetica (las horas pueden pasar de 24)
+static String aHHMMSS(long totalSegundos) {
+    long h = totalSegundos / 3600, m = (totalSegundos % 3600) / 60, s = totalSegundos % 60;
+    return String.format("%02d:%02d:%02d", h, m, s);
+}
+// HH:MM:SS -> segundos (acepta horas > 23)
+static long aSegundos(String hhmmss) {
+    String[] p = hhmmss.split(":");
+    return Long.parseLong(p[0]) * 3600 + Long.parseLong(p[1]) * 60 + Long.parseLong(p[2]);
+}
+// Duracion entre dos horas del dia que puede cruzar la medianoche (ej. turno 22:00 -> 06:00)
+static Duration duracionCruzandoMedianoche(LocalTime entrada, LocalTime salida) {
+    Duration d = Duration.between(entrada, salida);
+    return d.isNegative() ? d.plusHours(24) : d;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+System.out.println(aHHMMSS(86523));        // 24:02:03
+System.out.println(aSegundos("02:15:40")); // 8140
+System.out.println(LocalTime.parse("02:15:40").toSecondOfDay()); // 8140 (solo < 24 h)
+
+Duration d = Duration.ofSeconds(5025);     // con Duration (Java 9+)
+System.out.printf("%02d:%02d:%02d%n", d.toHours(), d.toMinutesPart(), d.toSecondsPart()); // 01:23:45
+
+System.out.println(LocalTime.of(20, 40).plus(Duration.ofHours(2).plusMinutes(28))); // 23:08
+System.out.println(LocalTime.of(23, 15).plus(Duration.ofMinutes(150)));             // 01:45
+
+Duration turno = duracionCruzandoMedianoche(LocalTime.of(22, 0), LocalTime.of(6, 0));
+System.out.println(turno.toHours() + " horas " + turno.toMinutesPart() + " minutos"); // 8 horas 0 minutos
+\end{lstlisting}
+
+\section{Fecha y Hora Juntas (LocalDateTime)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Se usa cuando una suma de horas puede cambiar de día, o cuando se mide tiempo entre dos momentos de días distintos.
+\begin{lstlisting}
+LocalDate fecha = LocalDate.of(2026, 12, 24);
+LocalTime hora = LocalTime.of(20, 0);
+LocalDateTime unido = fecha.atTime(hora);       // o LocalDateTime.of(fecha, hora)
+System.out.println(unido);                      // 2026-12-24T20:00
+System.out.println(unido.plusHours(30));        // 2026-12-26T02:00
+LocalDateTime inicioDia = fecha.atStartOfDay(); // 2026-12-24T00:00
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: tiempo restante para una entrega.
+\begin{lstlisting}
+Duration resta = Duration.between(LocalDateTime.of(2026, 12, 7, 10, 0),
+                                  LocalDateTime.of(2026, 12, 15, 23, 59));
+System.out.println("Faltan " + resta.toDays() + " dias, " + resta.toHoursPart()
+                   + " horas y " + resta.toMinutesPart() + " minutos");
+// Faltan 8 dias, 13 horas y 59 minutos
+\end{lstlisting}
+
+\section{Zonas Horarias (ZonedDateTime)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+\texttt{withZoneSameInstant} convierte el \textbf{mismo instante} a otra zona (respeta el horario de verano). \texttt{withZoneSameLocal} conserva la hora del reloj y cambia el instante. Para un desfase fijo usar \texttt{ZoneOffset.ofHours(-5)}.
+\begin{lstlisting}
+ZonedDateTime bogota = ZonedDateTime.of(
+        LocalDateTime.of(2026, 12, 7, 15, 0), ZoneId.of("America/Bogota"));
+
+ZonedDateTime madrid = bogota.withZoneSameInstant(ZoneId.of("Europe/Madrid"));
+ZonedDateTime tokio  = bogota.withZoneSameInstant(ZoneId.of("Asia/Tokyo"));
+
+System.out.println("Madrid: " + madrid.toLocalDateTime()); // 2026-12-07T21:00
+System.out.println("Tokio: " + tokio.toLocalDateTime());   // 2026-12-08T05:00
+// En diciembre: Bogota UTC-5, Madrid UTC+1, Tokio UTC+9
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: convertir con un desfase fijo dado en el enunciado (UTC$-5$ a UTC$+2$).
+\begin{lstlisting}
+OffsetDateTime origen = OffsetDateTime.of(2026, 12, 7, 23, 0, 0, 0, ZoneOffset.ofHours(-5));
+System.out.println(origen.withOffsetSameInstant(ZoneOffset.ofHours(2)).toLocalDateTime());
+// 2026-12-08T06:00
+\end{lstlisting}
+
+\section{Problemas Típicos Resueltos}
+\subsection{Próximo Cumpleaños}
+\begin{lstlisting}
+static LocalDate proximoCumple(LocalDate nacimiento, LocalDate hoy) {
+    // withYear ajusta solo el 29/02 a 28/02 en anios no bisiestos
+    LocalDate proximo = nacimiento.withYear(hoy.getYear());
+    if (!proximo.isAfter(hoy)) proximo = proximo.plusYears(1); // ya paso este anio
+    return proximo;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+LocalDate hoy = LocalDate.of(2026, 12, 7);
+LocalDate prox = proximoCumple(LocalDate.of(1995, 5, 12), hoy);
+System.out.println(prox + ", faltan " + ChronoUnit.DAYS.between(hoy, prox) + " dias");
+// 2027-05-12, faltan 156 dias
+\end{lstlisting}
+
+\subsection{Días Hábiles en un Rango}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(D)$ con $D$ días del rango. \texttt{datesUntil} es exclusivo del final.
+\begin{lstlisting}
+static long diasHabiles(LocalDate inicio, LocalDate finInclusivo, Set<LocalDate> festivos) {
+    return inicio.datesUntil(finInclusivo.plusDays(1))
+            .filter(d -> d.getDayOfWeek() != DayOfWeek.SATURDAY
+                      && d.getDayOfWeek() != DayOfWeek.SUNDAY
+                      && !festivos.contains(d))
+            .count();
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+System.out.println(diasHabiles(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), Set.of())); // 23
+System.out.println(diasHabiles(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31),
+                               Set.of(LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 25)))); // 21
+\end{lstlisting}
+
+\subsection{Horas Trabajadas en la Semana}
+\begin{lstlisting}
+LocalTime[] entradas = {LocalTime.of(8, 0), LocalTime.of(8, 15), LocalTime.of(7, 50),
+                        LocalTime.of(8, 0), LocalTime.of(8, 30)};
+LocalTime[] salidas  = {LocalTime.of(17, 0), LocalTime.of(17, 30), LocalTime.of(16, 45),
+                        LocalTime.of(16, 0), LocalTime.of(17, 15)};
+Duration total = Duration.ZERO;
+for (int i = 0; i < entradas.length; i++)
+    total = total.plus(Duration.between(entradas[i], salidas[i]));
+System.out.println("Total: " + total.toHours() + " h " + total.toMinutesPart() + " min");
+// Total: 43 h 55 min
+\end{lstlisting}
+
+\subsection{Tarifa por Hora o Fracción (Parqueadero)}
+\texttt{(a + b - 1) / b} redondea hacia arriba con enteros positivos (alternativa: \texttt{Math.ceilDiv}, Java 18+).
+\begin{lstlisting}
+static long tarifaParqueadero(LocalDateTime entrada, LocalDateTime salida, long precioHora) {
+    long minutos = Duration.between(entrada, salida).toMinutes();
+    long horasCobradas = (minutos + 59) / 60; // 12 h 40 min se cobran como 13 h
+    return horasCobradas * precioHora;
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+\begin{lstlisting}
+System.out.println(tarifaParqueadero(LocalDateTime.of(2026, 12, 5, 21, 30),
+                                     LocalDateTime.of(2026, 12, 6, 10, 10), 3000)); // 39000 (760 min)
+\end{lstlisting}
+
+\section{Calendario sin java.time (Fórmulas Manuales)}
+\textbf{Complejidad de Tiempo:} $\mathcal{O}(1)$ \\
+Útil cuando los años salen del rango de \texttt{LocalDate} ($\pm 999\,999\,999$), cuando se necesita velocidad en millones de consultas, o para entender el cálculo. Calendario gregoriano proleptico.
+\begin{lstlisting}
+static boolean esBisiesto(long y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
+
+static int diasDelMes(long y, int m) {
+    int[] d = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    return (m == 2 && esBisiesto(y)) ? 29 : d[m - 1];
+}
+
+// Dia de la semana (Sakamoto): 0 = domingo, 1 = lunes, ..., 6 = sabado
+static int diaSemana(int y, int m, int d) {
+    int[] t = {0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4};
+    if (m < 3) y--;
+    return (y + y/4 - y/100 + y/400 + t[m - 1] + d) % 7;
+}
+
+// Fecha -> numero de dia (dias desde 1970-01-01, igual que LocalDate.toEpochDay())
+static long diasDesdeEpoca(long y, long m, long d) {
+    y -= (m <= 2) ? 1 : 0;
+    long era = Math.floorDiv(y, 400);
+    long yoe = y - era * 400;
+    long doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+    long doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    return era * 146097 + doe - 719468;
+}
+// Numero de dia -> {anio, mes, dia}
+static long[] fechaDesdeDias(long z) {
+    z += 719468;
+    long era = Math.floorDiv(z, 146097);
+    long doe = z - era * 146097;
+    long yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    long y = yoe + era * 400;
+    long doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    long mp = (5 * doy + 2) / 153;
+    long d = doy - (153 * mp + 2) / 5 + 1;
+    long m = mp + (mp < 10 ? 3 : -9);
+    return new long[]{y + (m <= 2 ? 1 : 0), m, d};
+}
+\end{lstlisting}
+\subsubsection*{Ejemplo de uso}
+Ejemplo: días entre dos fechas y la fecha que cae $N$ días después.
+\begin{lstlisting}
+System.out.println(diaSemana(2026, 12, 25)); // 5 (viernes)
+long a = diasDesdeEpoca(2026, 1, 1), b = diasDesdeEpoca(2026, 12, 25);
+System.out.println(b - a);                   // 358
+System.out.println(Arrays.toString(fechaDesdeDias(a + 1000))); // [2028, 9, 27]
+\end{lstlisting}
+
+\section{Errores Comunes con Fechas}
+\begin{itemize}
+    \item Usar \texttt{Period} para horas o minutos: solo maneja años, meses y días. Para horas usar \texttt{Duration}.
+    \item \texttt{Duration.between} con dos \texttt{LocalDate} lanza excepción (no tienen hora). Usar \texttt{ChronoUnit.DAYS.between} o \texttt{Period}.
+    \item Confundir \texttt{MM} (mes) con \texttt{mm} (minutos) en los patrones.
+    \item Olvidar que los objetos son inmutables: \texttt{fecha.plusDays(5);} sin asignar no hace nada.
+    \item Usar \texttt{LocalTime} para acumular duraciones de más de 24 h (da la vuelta).
+    \item \texttt{Period.getDays()} \textbf{no} es el total de días (es solo el resto después de años y meses).
+    \item Usar \texttt{now()} en una solución de juez: la salida depende del día en que se corre.
+\end{itemize}
+
 \chapter{Estructuras de Datos y Búsqueda}
 % =========================================================================
 \section{Búsqueda Binaria (Algoritmo Floor)}
